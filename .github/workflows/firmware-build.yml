@@ -146,13 +146,10 @@ jobs:
           import sys
           from elftools.elf.elffile import ELFFile
           e = ELFFile(open(sys.argv[1], "rb"))
-          hits = [s for s in e.get_section_by_name(".symtab").iter_symbols() if s.name == "copy_and_reset"]
-          addr = hits[0]["st_value"] if hits else 0
-          if not hits:
-              near = sorted({s.name for s in e.get_section_by_name(".symtab").iter_symbols() if "self_update" in s.name or "copy_and" in s.name or "ryong_model" in s.name})
-              print("symbols:", near[:40], "ramfunc:", [ (x.name, hex(x["sh_addr"]), x["sh_size"]) for x in e.iter_sections() if "ramfunc" in x.name ])
-          print(f"copy_and_reset at {addr:#x}")
-          sys.exit(0 if 0x20000000 <= addr < 0x20040000 else "::error::copy_and_reset is not in RAM")
+          # the compiler may clone it (copy_and_reset.constprop.0): every copy must be in RAM
+          hits = [s for s in e.get_section_by_name(".symtab").iter_symbols() if s.name == "copy_and_reset" or s.name.startswith("copy_and_reset.")]
+          for h in hits: print(f"{h.name} at {h['st_value']:#x} ({h['st_size']} bytes)")
+          sys.exit(0 if hits and all(0x20000000 <= h["st_value"] < 0x20040000 for h in hits) else "::error::copy_and_reset is not in RAM")
           PY
           printf '\001RYONG-MODEL:%s\002' "$model" > /tmp/tag.bin
           python3 -c "import sys;d=open('$B/zmk.bin','rb').read();t=open('/tmp/tag.bin','rb').read();sys.exit(0 if d.count(t)==1 else 1)" \
