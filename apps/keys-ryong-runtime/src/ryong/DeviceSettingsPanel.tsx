@@ -4,7 +4,6 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { ConnectionContext } from "../rpc/ConnectionContext";
 import { LockStateContext } from "../rpc/LockStateContext";
 import { LockState } from "@zmkfirmware/zmk-studio-ts-client/core";
-import { OPEN_BLE_UPDATE } from "./BleUpdateDialog";
 import { firmwareDevice } from "./runtime/updateDevice";
 import { connectDeviceSettings, DeviceSettings, DeviceSettingsClient, DeviceState } from "./runtime/deviceSettings";
 import type { Light } from "./runtime/proto/settings";
@@ -202,17 +201,16 @@ export function DeviceSettingsPanel() {
       {!state.caps!.backlight && !state.caps!.underglow && <p className="ry-faint">{t("This firmware has no lights built in.", "이 펌웨어에는 조명 기능이 없어요.")}</p>}
       {state.caps!.bleUpdate && <section className="ry-card ry-setcard" aria-label={t("Wireless firmware update", "무선 펌웨어 업데이트")}>
         <Row title={t("Wireless firmware update", "무선 펌웨어 업데이트")}
-          hint={t("Restarts the keyboard so it waits for new firmware, then send it the new firmware file (ending in -bluetooth.zip) from this computer (Chromium browsers only: Chrome, Edge…) or with Nordic's iPhone app “nRF Device Firmware Update”. If that doesn't work, connect USB and copy the .uf2 file onto the drive that appears.",
-            "키보드가 새 펌웨어를 기다리는 상태로 다시 켜져요. 그다음 새 펌웨어 파일(이름이 -bluetooth.zip으로 끝남)을 이 컴퓨터에서 보내거나(크롬·엣지 같은 크로미움 계열 브라우저 전용), Nordic의 아이폰 앱 “nRF Device Firmware Update”로 보내면 설치돼요. 잘 안 되면 USB로 연결하고, 나타나는 드라이브에 .uf2 파일을 복사하세요.")}>
+          hint={t("Restarts the keyboard so it waits for new firmware over Bluetooth, for Nordic's phone app “nRF Device Firmware Update” (with the build's file ending in -bluetooth.zip). Web pages can't send it: browsers block this kind of Bluetooth update. To go back without updating, turn the keyboard off and on. Over USB: copy the .uf2 file onto the drive that appears.",
+            "키보드가 블루투스로 새 펌웨어를 기다리는 상태로 다시 켜져요. 그다음 Nordic의 휴대폰 앱 “nRF Device Firmware Update”로 빌드 파일(이름이 -bluetooth.zip으로 끝남)을 보내면 설치돼요. 이 방식은 브라우저가 막고 있어서 웹페이지에서는 보낼 수 없어요. 업데이트 없이 돌아가려면 키보드 전원을 껐다 켜세요. USB로는 나타나는 드라이브에 .uf2 파일을 복사하면 돼요.")}>
           {confirmDfu ? <span className="ry-gap">
             <button className="ry-text" onClick={() => setConfirmDfu(false)}>{t("Cancel", "취소")}</button>
             <button className="ry-primary" disabled={busy} onClick={async () => {
               setError(null);
-              try { await dev!.bleUpdate(); setDfuSent(true); window.dispatchEvent(new Event(OPEN_BLE_UPDATE)); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+              try { await dev!.bleUpdate(); setDfuSent(true); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
               setConfirmDfu(false);
             }}>{t("Restart now", "지금 다시 시작")}</button></span>
             : <span className="ry-gap">
-              <button className="ry-text" onClick={() => window.dispatchEvent(new Event(OPEN_BLE_UPDATE))}>{t("Install from this computer", "이 컴퓨터에서 설치")}</button>
               <button className="ry-outline" disabled={busy || dirty} onClick={() => setConfirmDfu(true)}>{t("Wait for update", "업데이트 대기로 켜기")}</button></span>}
         </Row>
         {dfuSent && <p className="ry-note" role="status">{t("The keyboard is restarting to wait for new firmware. It shows up as a “DFU” device (often “AdaDFU”).", "키보드가 새 펌웨어를 기다리는 상태로 다시 켜지고 있어요. “DFU” 장치(보통 “AdaDFU”)로 보여요.")}</p>}
