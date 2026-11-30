@@ -13,7 +13,7 @@ type Me = { signedIn: boolean; setup: { password: "ok" | "no-password" | "weak-p
 type Check = { file: string; label: string; status: string; conclusion: string | null; url: string | null; at: string | null; sha: string | null };
 type ChannelEntry = { run_id: number; tag: string; uf2_sha256: string; released_at: string; url: string };
 type Channels = { [target: string]: { beta?: ChannelEntry; stable?: ChannelEntry } };
-type BuildRow = { id: number; target?: string; label?: string; status: string; conclusion: string | null; at: string; sha?: string; url: string; validated?: boolean };
+type BuildRow = { id: number; target?: string; label?: string; status: string; conclusion: string | null; at: string; sha?: string; url: string; validated?: boolean; releasable?: boolean };
 type Detail = {
   id: number; target: string; label?: string; status: string; conclusion: string | null; url: string; at: string; sha: string;
   artifact: { uf2_sha256: string; expired: boolean; size: number; expires_at: string } | null;
@@ -303,7 +303,7 @@ function Build({ onError, go }: { onError: (e: unknown) => void; go: (to: "test"
 function BuildPicker({ focus, setFocus, onError, filter }: { focus: number | null; setFocus: (n: number) => void; onError: (e: unknown) => void; filter?: (b: BuildRow) => boolean }) {
   const { data } = useLoad<{ builds: BuildRow[] }>("/builds", onError);
   const rows = (data?.builds ?? []).filter((b) => b.conclusion === "success").filter(filter ?? (() => true));
-  useEffect(() => { if (!focus && rows[0]) setFocus(rows[0].id); }, [rows, focus, setFocus]);
+  useEffect(() => { if (rows[0] && (!focus || (data && !rows.some((b) => b.id === focus)))) setFocus(rows[0].id); }, [rows, focus, setFocus, data]);
   return <label className="kc-field"><span className="ry-label">{t("Build", "빌드")}</span>
     <select value={focus ?? ""} onChange={(e) => setFocus(Number(e.target.value))}>
       {!rows.length && <option value="">{t("No successful builds", "성공한 빌드가 없어요")}</option>}
@@ -399,7 +399,9 @@ function Release({ onError, focus, setFocus }: { onError: (e: unknown) => void; 
     </Section>
     <Section title={t("Release a build", "빌드 배포")}>
       <div className="ry-card kc-form">
-        <BuildPicker focus={focus} setFocus={setFocus} onError={onError} />
+        <p className="ry-faint">{t("Only builds made on the Build tab are listed here. Automatic candidate builds (e.g. ZMK fixes) can't be released; their changes are already on the work branch, so build the board again on the Build tab.",
+          "빌드 탭에서 만든 빌드만 여기 보여요. 자동으로 만든 후보 빌드(ZMK 수정 등)는 배포할 수 없어요. 그 변경은 이미 작업 브랜치에 들어가 있으니, 빌드 탭에서 그 보드를 새로 빌드하면 돼요.")}</p>
+        <BuildPicker focus={focus} setFocus={setFocus} onError={onError} filter={(b) => b.releasable !== false} />
         {d && (["beta", "stable"] as const).map((ch) => {
           const why = d.blockers[ch];
           const done = d.released.includes(ch);

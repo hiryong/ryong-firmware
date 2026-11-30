@@ -48,7 +48,7 @@ for (const viewport of [{ width: 1280, height: 860 }, { width: 390, height: 844 
     if (p === "/logout") { signedIn = false; return json(route, { ok: true }); }
     if (p === "/overview") return json(route, { checks: [{ file: "a.yml", label: "웹앱·가상 키보드 테스트", status: "completed", conclusion: "success", url: "https://x", at: build.at, sha: "abc1234" }],
       builds: [build], channels: released.includes("beta") ? { bt60: { beta: { run_id: 501, tag: "t", uf2_sha256: SHA, released_at: build.at, url: "https://x" } } } : {} });
-    if (p === "/builds" && m === "GET") return json(route, { builds: [{ ...build, validated: !!record }] });
+    if (p === "/builds" && m === "GET") return json(route, { builds: [{ ...build, validated: !!record, releasable: true }, { ...build, id: 499, label: "ZMK 후보", releasable: false }] });
     if (p === "/builds" && m === "POST") return json(route, { ok: true, id: 777 });
     if (p === "/builds/501") return json(route, { ...build, sha: "abc1234def", artifact: { uf2_sha256: SHA, expired: false, size: 1, expires_at: "" }, record, released, blockers: { beta: blockers("beta"), stable: blockers("stable") } });
     if (p === "/validation/501") { const b = req.postDataJSON(); record = { ...b, result: "pass", tested_at: build.at, stable_ready: false }; return json(route, { ok: true, record }); }
@@ -91,6 +91,9 @@ for (const viewport of [{ width: 1280, height: 860 }, { width: 390, height: 844 
   });
   await step("release offered without a bench test, and says so", async () => {
     await page.getByRole("button", { name: "배포", exact: true }).click();
+    // a candidate build of another branch is not offered for release
+    await page.getByRole("button", { name: "정식으로 배포" }).waitFor();
+    assert.ok(!(await page.locator(".kc-field select option").allTextContents()).some((o) => o.startsWith("r499")), "candidate build listed for release");
     await page.getByRole("button", { name: "정식으로 배포" }).click();
     await page.getByText("정식으로 배포할까요?", { exact: false }).waitFor();
     await page.getByText("실기 검증 기록 없이 배포해요.").waitFor();

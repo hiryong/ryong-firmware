@@ -44,7 +44,9 @@ export const onRequestGet: PagesFunction<AdminEnv> = async ({ env }) => {
     listValidated(env),
   ]);
   return json({ builds: runs.workflow_runs.map((b) => ({ id: b.id, ...parseBuildTitle(b.display_title), status: b.status, conclusion: b.conclusion,
-    at: b.created_at, sha: b.head_sha.slice(0, 7), url: b.html_url, validated: validated.has(b.id) })) });
+    at: b.created_at, sha: b.head_sha.slice(0, 7), url: b.html_url, validated: validated.has(b.id),
+    // only builds of the work branch can be released (rules.ts); the release tab lists just those
+    releasable: !b.head_branch || b.head_branch === ref(env) })) });
 };
 
 export const onRequestPost: PagesFunction<AdminEnv> = async ({ request, env }) => {
