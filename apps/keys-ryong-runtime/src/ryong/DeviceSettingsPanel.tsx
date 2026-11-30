@@ -8,6 +8,7 @@ import { firmwareDevice } from "./runtime/updateDevice";
 import { connectDeviceSettings, DeviceSettings, DeviceSettingsClient, DeviceState } from "./runtime/deviceSettings";
 import type { Light } from "./runtime/proto/settings";
 import { t } from "./i18n";
+import { FirmwareUpdateCard } from "./FirmwareUpdateCard";
 
 export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return <button type="button" role="switch" aria-checked={on} aria-label={label} className="ry-switch" disabled={disabled} onClick={() => onChange(!on)}><span /></button>;
@@ -199,10 +200,11 @@ export function DeviceSettingsPanel() {
       {state.caps!.underglow && light("underglow")}
       {state.caps!.btIndicator && draft.btIndicator && indicator()}
       {!state.caps!.backlight && !state.caps!.underglow && <p className="ry-faint">{t("This firmware has no lights built in.", "이 펌웨어에는 조명 기능이 없어요.")}</p>}
+      <FirmwareUpdateCard />
       {state.caps!.bleUpdate && <section className="ry-card ry-setcard" aria-label={t("Wireless firmware update", "무선 펌웨어 업데이트")}>
         <Row title={t("Wireless firmware update", "무선 펌웨어 업데이트")}
-          hint={t("Restarts the keyboard so it waits for new firmware over Bluetooth, for Nordic's phone app “nRF Device Firmware Update” (with the build's file ending in -bluetooth.zip). Web pages can't send it: browsers block this kind of Bluetooth update. To go back without updating, turn the keyboard off and on. Over USB: copy the .uf2 file onto the drive that appears.",
-            "키보드가 블루투스로 새 펌웨어를 기다리는 상태로 다시 켜져요. 그다음 Nordic의 휴대폰 앱 “nRF Device Firmware Update”로 빌드 파일(이름이 -bluetooth.zip으로 끝남)을 보내면 설치돼요. 이 방식은 브라우저가 막고 있어서 웹페이지에서는 보낼 수 없어요. 업데이트 없이 돌아가려면 키보드 전원을 껐다 켜세요. USB로는 나타나는 드라이브에 .uf2 파일을 복사하면 돼요.")}>
+          hint={t("Easier: “Firmware update” above installs released firmware directly. This one is for a phone app: it restarts the keyboard so it waits for new firmware over Bluetooth, for Nordic's phone app “nRF Device Firmware Update” (with the build's file ending in -bluetooth.zip). Web pages can't send it: browsers block this kind of Bluetooth update. To go back without updating, turn the keyboard off and on. Over USB: copy the .uf2 file onto the drive that appears.",
+            "더 쉬운 방법: 위의 “펌웨어 업데이트”에서 배포된 펌웨어를 바로 설치할 수 있어요. 이건 휴대폰 앱용이에요. 키보드가 블루투스로 새 펌웨어를 기다리는 상태로 다시 켜져요. 그다음 Nordic의 휴대폰 앱 “nRF Device Firmware Update”로 빌드 파일(이름이 -bluetooth.zip으로 끝남)을 보내면 설치돼요. 이 방식은 브라우저가 막고 있어서 웹페이지에서는 보낼 수 없어요. 업데이트 없이 돌아가려면 키보드 전원을 껐다 켜세요. USB로는 나타나는 드라이브에 .uf2 파일을 복사하면 돼요.")}>
           {confirmDfu ? <span className="ry-gap">
             <button className="ry-text" onClick={() => setConfirmDfu(false)}>{t("Cancel", "취소")}</button>
             <button className="ry-primary" disabled={busy} onClick={async () => {

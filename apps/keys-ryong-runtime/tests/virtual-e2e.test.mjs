@@ -12,7 +12,22 @@ const root = path.resolve(process.env.RYONG_DIST ?? "dist-runtime");
 const output = path.resolve("ui-verification/virtual-e2e" + (process.env.RYONG_BROWSER ? "-" + process.env.RYONG_BROWSER : ""));
 await fs.mkdir(output, { recursive: true });
 const mime = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".png": "image/png" };
+// a 20 KB application image as a UF2 (256 bytes per block from 0x1000, nRF52840 family)
+const e2eImage = Buffer.alloc(20000, 0).map((_, i) => (i * 13) & 0xff);
+const e2eUf2 = (() => {
+  const n = Math.ceil(e2eImage.length / 256), out = Buffer.alloc(n * 512);
+  for (let i = 0; i < n; i++) {
+    const at = i * 512, piece = e2eImage.subarray(i * 256, i * 256 + 256);
+    out.writeUInt32LE(0x0a324655, at); out.writeUInt32LE(0x9e5d5157, at + 4); out.writeUInt32LE(0x2000, at + 8);
+    out.writeUInt32LE(0x1000 + i * 256, at + 12); out.writeUInt32LE(piece.length, at + 16); out.writeUInt32LE(i, at + 20);
+    out.writeUInt32LE(n, at + 24); out.writeUInt32LE(0xada52840, at + 28); piece.copy(out, at + 32); out.writeUInt32LE(0x0ab16f30, at + 508);
+  }
+  return out;
+})();
 const server = http.createServer(async (req, res) => {
+  // released firmware for the update card: one stable release of the virtual keyboard's model
+  if (req.url.startsWith("/api/firmware/channels")) { res.setHeader("Content-Type", "application/json"); return res.end(JSON.stringify({ channels: { "geist-virtual": { stable: { run_id: 4242, tag: "fw-geist-virtual-stable-r4242", released_at: "2026-12-01T00:00:00Z", git_sha: "b".repeat(40) } } } })); }
+  if (req.url.startsWith("/api/firmware/image")) { res.setHeader("Content-Type", "application/octet-stream"); return res.end(e2eUf2); }
   if (req.url.startsWith("/api/")) { res.setHeader("Content-Type", "application/json"); return res.end('{"enabled":false,"app":null,"user":null,"repos":[]}'); }
   try {
     const p = new URL(req.url, "http://x").pathname;
@@ -553,6 +568,20 @@ await step("keyboard settings: rename the keyboard", async () => {
   await box.fill("이름이아주아주긴키보드");
   assert.equal(await pane.getByRole("button", { name: "이름 바꾸기" }).isDisabled(), true, "over 16 bytes cannot be saved");
   await box.fill("민수 키보드");
+});
+
+await step("keyboard settings: firmware update — pick the released version and install over the connection", async () => {
+  const card = page.locator("#ry-device-pane").getByLabel("펌웨어 업데이트", { exact: true });
+  await card.getByText("안정판").waitFor({ timeout: 8000 });
+  await card.getByText("설치된 버전 virtual").waitFor();
+  await card.getByRole("button", { name: "설치", exact: true }).click();
+  await card.getByText("키맵·설정·블루투스 연결은 그대로예요").waitFor();
+  await card.getByRole("button", { name: "지금 설치" }).click();
+  await card.getByText("설치했어요").waitFor({ timeout: 20000 });
+  const got = await page.evaluate(() => window.__ryongVirtual.installed);
+  assert.equal(got.size, 20000, "the keyboard received the whole image");
+  assert.deepEqual(got.head, [0, 13, 26, 39, 52, 65, 78, 91], "…from its first byte");
+  await page.screenshot({ path: `${output}/10-firmware-update.png`, fullPage: true });
 });
 
 await step("no page errors (desktop)", async () => assert.deepEqual(errors, []));

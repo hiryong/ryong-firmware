@@ -81,8 +81,11 @@ export async function readRuntimeCatalogs(conn: RpcConnection) {
 }
 
 /** Low-level payload exchange; device firmware still enforces Studio unlock. */
-export async function callRuntimePayload(conn: RpcConnection, index: number, payload: Uint8Array) {
-  if (!Number.isInteger(index) || index < 0 || index > 65535 || payload.length > 160) {
+/** `max`: payload bound; 160 by default. The firmware update sends up to 192, the keyboards' own
+ * limit (CONFIG_ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_REQUEST_PAYLOAD_MAX_BYTES=192 in geist-runtime.conf,
+ * which the BT60 builds use too). */
+export async function callRuntimePayload(conn: RpcConnection, index: number, payload: Uint8Array, max = 160) {
+  if (!Number.isInteger(index) || index < 0 || index > 65535 || payload.length > Math.min(max, 192)) {
     throw new Error("Runtime request exceeds the validated transport bounds.");
   }
   const encoded = btoa(Array.from(payload, byte => String.fromCharCode(byte)).join(""));

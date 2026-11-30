@@ -14,6 +14,7 @@ import * as builds from "../admin-functions/api/admin/builds/index";
 import * as build from "../admin-functions/api/admin/builds/[id]";
 import * as download from "../admin-functions/api/admin/builds/[id]/download";
 import * as validation from "../admin-functions/api/admin/validation/[id]";
+import { listChannels, image } from "../admin-functions/api/firmware/index";
 
 type Env = AdminEnv & { ASSETS: Fetcher };
 type Handler = (ctx: any) => Response | Promise<Response>;
@@ -30,6 +31,9 @@ const ROUTES: [RegExp, Module][] = [
   [/^\/api\/admin\/builds\/(?<id>[^/]+)$/, build],
   [/^\/api\/admin\/builds\/(?<id>[^/]+)\/download$/, download],
   [/^\/api\/admin\/validation\/(?<id>[^/]+)$/, validation],
+  // public: released firmware for the site's update (no sign-in; only what the registry records)
+  [/^\/api\/firmware\/channels$/, { onRequestGet: listChannels }],
+  [/^\/api\/firmware\/image$/, { onRequestGet: image }],
 ];
 
 const json = (body: unknown, status: number) =>

@@ -17,6 +17,7 @@ import * as O from "../runtime/proto/os_detection";
 import * as B from "../runtime/proto/ble_profiles";
 import * as U from "../runtime/proto/update";
 import * as S from "../runtime/proto/settings";
+import * as SU from "../runtime/proto/self_update";
 import values from "../runtime/keycode-values.json";
 import { LAYOUTS } from "../behaviors/layouts";
 
@@ -323,6 +324,7 @@ class VirtualDevice {
       case "cormoran__os_detection": return O.Response.encode(this.os(O.Request.decode(payload))).finish();
       case "ryong__ble_profiles": return B.Response.encode(this.ble(B.Request.decode(payload))).finish();
       case "ryong__settings": return S.Response.encode(this.settings(S.Request.decode(payload))).finish();
+      case "ryong__self_update": return SU.Response.encode(this.selfUpdate(SU.Request.decode(payload))).finish();
       case "ryong__firmware_identity": case "ryong__firmware_update": return U.Response.encode(this.update(id, U.Request.decode(payload))).finish();
     }
     return new Uint8Array();
@@ -505,10 +507,40 @@ class VirtualDevice {
     if (q.identity) return U.Response.fromPartial({ identity: { model: "geist-virtual", buildId: "virtual-preview", version: 1, bootloaderAllowed: false } });
     void id; return U.Response.fromPartial({ status: { ok: false, error: 1 } });
   }
+
+  /* -- Update over the connection (modules/ryong-update/src/self_update.c): in order, model checked.
+   *    The whole-image SHA-256 is checked by the real keyboard; here only size and order. -- */
+  stage: { size: number; next: number; data: Uint8Array } | null = null;
+  installed: { size: number; head: number[] } | null = null;
+  private selfUpdate(q: SU.Request): SU.Response {
+    const no = (error: number) => SU.Response.fromPartial({ ok: false, error, nextOffset: this.stage?.next ?? 0 });
+    if (q.info) return SU.Response.fromPartial({ ok: true, model: "geist-virtual", buildId: "virtual-preview", maxSize: 0x69000, chunk: 176 });
+    if (q.begin) {
+      if (q.begin.model !== "geist-virtual") return no(18);
+      if (q.begin.size <= 8 || q.begin.size > 0x69000 || q.begin.sha256.length !== 32) return no(22);
+      this.stage = { size: q.begin.size, next: 0, data: new Uint8Array(q.begin.size) };
+      return SU.Response.fromPartial({ ok: true });
+    }
+    if (q.write) {
+      const st = this.stage;
+      if (!st) return no(1);
+      if (q.write.offset !== st.next) return no(29);
+      if (!q.write.data.length || q.write.data.length > 176 || st.next + q.write.data.length > st.size) return no(22);
+      st.data.set(q.write.data, st.next); st.next += q.write.data.length;
+      return SU.Response.fromPartial({ ok: true, nextOffset: st.next });
+    }
+    if (q.finish) {
+      const st = this.stage;
+      if (!st || st.next !== st.size) return no(29);
+      if (q.finish.apply) { this.installed = { size: st.size, head: Array.from(st.data.subarray(0, 8)) }; this.stage = null; }
+      return SU.Response.fromPartial({ ok: true });
+    }
+    return no(22);
+  }
 }
 
 const SUBSYSTEMS = ["cormoran__runtime_combo", "cormoran__runtime_macro", "cormoran__runtime_tapdance", "zmk__holdtap",
-  "cormoran__os_detection", "ryong__ble_profiles", "ryong__firmware_identity", "ryong__firmware_update", "ryong__settings"];
+  "cormoran__os_detection", "ryong__ble_profiles", "ryong__firmware_identity", "ryong__firmware_update", "ryong__settings", "ryong__self_update"];
 
 let instance: VirtualDevice | undefined;
 /** Created on first use so a simulation bug can never break the normal app. */
