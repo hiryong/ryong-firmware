@@ -70,9 +70,10 @@ static bool fix_settings;
 
 #define NVMC_WAIT() do { } while (NRF_NVMC->READY == NVMC_READY_READY_Busy)
 
-/* Runs from RAM with interrupts off: erases the application, copies the staged image, resets.
+/* Never inlined: inlined into apply() it would run from the flash it erases.
+ * Runs from RAM with interrupts off: erases the application, copies the staged image, resets.
  * Only volatile register and word accesses: no call into flash, which is being erased. */
-static __ramfunc FUNC_NORETURN void copy_and_reset(uint32_t dst, uint32_t src, uint32_t len, bool fix) {
+static __ramfunc __noinline FUNC_NORETURN void copy_and_reset(uint32_t dst, uint32_t src, uint32_t len, bool fix) {
     volatile uint32_t *d = (volatile uint32_t *)dst;
     const volatile uint32_t *s = (const volatile uint32_t *)src;
     uint32_t words = (len + 3u) / 4u;
