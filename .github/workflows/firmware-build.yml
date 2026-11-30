@@ -151,6 +151,12 @@ jobs:
           for h in hits: print(f"{h.name} at {h['st_value']:#x} ({h['st_size']} bytes)")
           sys.exit(0 if hits and all(0x20000000 <= h["st_value"] < 0x20040000 for h in hits) else "::error::copy_and_reset is not in RAM")
           PY
+          # …and must not call anything: every function outside it lives in the flash being erased
+          OBJDUMP=$(command -v arm-zephyr-eabi-objdump || find / -name 'arm-zephyr-eabi-objdump' -type f 2>/dev/null | head -1)
+          [ -n "$OBJDUMP" ] || { echo "::error::no objdump to check the copy routine"; exit 1; }
+          "$OBJDUMP" -d -j .ramfunc $B/zmk.elf > /tmp/ramfunc.txt
+          cat /tmp/ramfunc.txt
+          if grep -Eq $'\t(bl|blx)(\.[nw])?\s' /tmp/ramfunc.txt; then echo "::error::copy routine calls out of RAM"; exit 1; fi
           printf '\001RYONG-MODEL:%s\002' "$model" > /tmp/tag.bin
           python3 -c "import sys;d=open('$B/zmk.bin','rb').read();t=open('/tmp/tag.bin','rb').read();sys.exit(0 if d.count(t)==1 else 1)" \
             || { echo "::error::model tag missing from the image"; exit 1; }
