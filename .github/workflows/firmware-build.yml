@@ -148,6 +148,9 @@ jobs:
           e = ELFFile(open(sys.argv[1], "rb"))
           hits = [s for s in e.get_section_by_name(".symtab").iter_symbols() if s.name == "copy_and_reset"]
           addr = hits[0]["st_value"] if hits else 0
+          if not hits:
+              near = sorted({s.name for s in e.get_section_by_name(".symtab").iter_symbols() if "self_update" in s.name or "copy_and" in s.name or "ryong_model" in s.name})
+              print("symbols:", near[:40], "ramfunc:", [ (x.name, hex(x["sh_addr"]), x["sh_size"]) for x in e.iter_sections() if "ramfunc" in x.name ])
           print(f"copy_and_reset at {addr:#x}")
           sys.exit(0 if 0x20000000 <= addr < 0x20040000 else "::error::copy_and_reset is not in RAM")
           PY
