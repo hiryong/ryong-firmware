@@ -2,10 +2,28 @@ config RYONG_UPDATE_RPC
     bool "Ryong development firmware identity/update RPC"
     depends on ZMK_STUDIO && ZMK_USB
     default n
-if RYONG_UPDATE_RPC
+config RYONG_SELF_UPDATE
+    bool "Firmware update over the Studio connection (Bluetooth or USB)"
+    depends on ZMK_STUDIO && SOC_SERIES_NRF52X
+    depends on $(dt_nodelabel_exists,ryong_stage_partition)
+    default y
+    select FLASH
+    select FLASH_MAP
+    select TINYCRYPT
+    select TINYCRYPT_SHA256
+    help
+      The running firmware takes a new image into the staging partition, checks its SHA-256,
+      vector table and model tag, then copies it over itself from RAM and restarts. Needs a
+      ryong_stage_partition beside code_partition.
+
 config RYONG_UPDATE_MODEL
     string "Verified board model identifier"
     default "unvalidated-development-board"
+    depends on RYONG_UPDATE_RPC || RYONG_SELF_UPDATE
+    help
+      Also the model tag every image carries; a self update takes only an image with this tag.
+
+if RYONG_UPDATE_RPC
 config RYONG_UPDATE_BUILD_ID
     string "Source build identity"
     default "development"

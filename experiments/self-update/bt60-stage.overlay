@@ -1,0 +1,17 @@
+/*
+ * Firmware update over the Studio connection (modules/ryong-update, self_update.c):
+ * BT60's application area (0x26000-0xEC000) split in two. The application keeps the lower half;
+ * the upper half takes a new image before it is copied down. Settings (0xEC000) and the
+ * bootloader (0xF4000) are unchanged. BT60 images are about 330 KB, well under 396 KB.
+ */
+&code_partition {
+    reg = <0x00026000 0x00063000>;
+};
+&flash0 {
+    partitions {
+        ryong_stage_partition: partition@89000 {
+            label = "ryong-stage";
+            reg = <0x00089000 0x00063000>;
+        };
+    };
+};

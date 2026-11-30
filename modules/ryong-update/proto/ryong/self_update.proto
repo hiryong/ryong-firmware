@@ -1,0 +1,17 @@
+syntax = "proto3";
+package ryong.self_update;
+// The keyboard takes new firmware over its Studio connection (Bluetooth or USB), keeps it in a
+// staging area of its flash, checks it, then copies it over its own application and restarts.
+message Info {}
+message Begin { uint32 size = 1; bytes sha256 = 2; string model = 3; }
+message Write { uint32 offset = 1; bytes data = 2; }
+message Finish { bool apply = 1; }
+message Request { oneof request_type { Info info = 1; Begin begin = 2; Write write = 3; Finish finish = 4; } }
+message Response {
+  bool ok = 1;
+  uint32 error = 2;        // errno, 0 when ok
+  uint32 next_offset = 3;  // bytes staged so far, in order
+  uint32 max_size = 4;     // largest image the staging area takes
+  string model = 5;        // this keyboard's model; an image must carry the same
+  uint32 chunk = 6;        // largest data per Write
+}

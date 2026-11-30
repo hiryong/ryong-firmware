@@ -1,0 +1,4 @@
+ryong.self_update.Begin.sha256 max_size:32
+ryong.self_update.Begin.model max_size:40
+ryong.self_update.Write.data max_size:192
+ryong.self_update.Response.model max_size:40

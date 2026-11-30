@@ -1,0 +1,17 @@
+/*
+ * Firmware update over the Studio connection (modules/ryong-update, self_update.c):
+ * geist's application area (0x1000-0xD4000, no SoftDevice) split in two. The application keeps
+ * 0x1000-0x6B000 (424 KB); 0x6B000-0xD4000 (420 KB) takes a new image before it is copied down.
+ * Settings (0xD4000) and the bootloader (0xF4000) are unchanged.
+ */
+&code_partition {
+    reg = <0x00001000 0x0006a000>;
+};
+&flash0 {
+    partitions {
+        ryong_stage_partition: partition@6b000 {
+            label = "ryong-stage";
+            reg = <0x0006b000 0x00069000>;
+        };
+    };
+};

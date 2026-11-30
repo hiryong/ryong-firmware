@@ -112,14 +112,15 @@ jobs:
           if [[ "${{ inputs.target }}" == bt60* ]]; then
             west build -s zmk/app -d build -b bt60//zmk -S studio-rpc-usb-uart -- -DCONFIG_ZMK_STUDIO=y -DZMK_CONFIG=/tmp/fw/config \
               "-DZMK_EXTRA_MODULES=/tmp/fw/bt60-module;$W/modules/ryong-holdtap;$W/modules/ryong-host-layout;$W/modules/ryong-update;$W/modules/ryong-ble-profiles;$W/modules/ryong-runtime-settings;$W/modules/ryong-named-macro" \
-              "-DEXTRA_CONF_FILE=$W/experiments/dya-runtime/geist-runtime.conf;$W/experiments/host-layout/host-layout.conf;$W/experiments/host-layout/update.conf;$W/experiments/host-layout/ble-profiles.conf;$W/experiments/host-layout/runtime-settings.conf;$W/experiments/bt60-runtime/lights.conf;$W/experiments/bt60-runtime/ble-dfu.conf;/tmp/admin-settings.conf" \
-              "-DEXTRA_DTC_OVERLAY_FILE=$W/experiments/bt60-runtime/runtime.overlay;$W/experiments/host-layout/host-layout.overlay;/tmp/fw/runtime-defaults.overlay;$W/experiments/bt60-runtime/ble-dfu.overlay" \
-              "-DCONFIG_RYONG_UPDATE_BUILD_ID=\"${GITHUB_SHA}\""
+              "-DEXTRA_CONF_FILE=$W/experiments/dya-runtime/geist-runtime.conf;$W/experiments/host-layout/host-layout.conf;$W/experiments/host-layout/update.conf;$W/experiments/host-layout/ble-profiles.conf;$W/experiments/host-layout/runtime-settings.conf;$W/experiments/bt60-runtime/lights.conf;$W/experiments/bt60-runtime/ble-dfu.conf;$W/experiments/self-update/self-update.conf;/tmp/admin-settings.conf" \
+              "-DEXTRA_DTC_OVERLAY_FILE=$W/experiments/bt60-runtime/runtime.overlay;$W/experiments/host-layout/host-layout.overlay;/tmp/fw/runtime-defaults.overlay;$W/experiments/bt60-runtime/ble-dfu.overlay;$W/experiments/self-update/bt60-stage.overlay" \
+              "-DCONFIG_RYONG_UPDATE_BUILD_ID=\"${GITHUB_SHA}\"" "-DCONFIG_RYONG_UPDATE_MODEL=\"${{ inputs.target }}\""
           else
             west build -s zmk/app -d build -b geist//zmk -S studio-rpc-usb-uart -- -DZMK_CONFIG=/tmp/fw/config \
-              "-DZMK_EXTRA_MODULES=/tmp/fw/board;$W/modules/ryong-holdtap;$W/modules/ryong-host-layout;$W/modules/ryong-ble-profiles;$W/modules/ryong-runtime-settings;$W/modules/ryong-named-macro" \
-              "-DEXTRA_CONF_FILE=$W/experiments/dya-runtime/geist-runtime.conf;$W/experiments/host-layout/host-layout.conf;$W/experiments/host-layout/ble-profiles.conf;$W/experiments/host-layout/runtime-settings.conf;/tmp/admin-settings.conf" \
-              "-DEXTRA_DTC_OVERLAY_FILE=$W/experiments/dya-runtime/geist-runtime.overlay;$W/experiments/host-layout/host-layout.overlay;/tmp/fw/runtime-defaults.overlay"
+              "-DZMK_EXTRA_MODULES=/tmp/fw/board;$W/modules/ryong-holdtap;$W/modules/ryong-host-layout;$W/modules/ryong-ble-profiles;$W/modules/ryong-runtime-settings;$W/modules/ryong-named-macro;$W/modules/ryong-update" \
+              "-DEXTRA_CONF_FILE=$W/experiments/dya-runtime/geist-runtime.conf;$W/experiments/host-layout/host-layout.conf;$W/experiments/host-layout/ble-profiles.conf;$W/experiments/host-layout/runtime-settings.conf;$W/experiments/self-update/self-update.conf;/tmp/admin-settings.conf" \
+              "-DEXTRA_DTC_OVERLAY_FILE=$W/experiments/dya-runtime/geist-runtime.overlay;$W/experiments/host-layout/host-layout.overlay;/tmp/fw/runtime-defaults.overlay;$W/experiments/self-update/geist-stage.overlay" \
+              "-DCONFIG_RYONG_UPDATE_MODEL=\"geist\""
           fi
       - name: Confirm every requested setting reached the firmware
         shell: bash
@@ -130,6 +131,30 @@ jobs:
             if [ "$val" = n ]; then grep -qx "# $key is not set" /tmp/fw/build/zephyr/.config || grep -qx "$key=n" /tmp/fw/build/zephyr/.config || { echo "::error::$key not applied"; exit 1; }
             else grep -qx "$line" /tmp/fw/build/zephyr/.config || { echo "::error::$line not applied"; exit 1; }; fi
           done < /tmp/admin-settings.conf
+      - name: Confirm the update-over-Studio pieces are in the image
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          B=/tmp/fw/build/zephyr
+          grep -qx "CONFIG_RYONG_SELF_UPDATE=y" $B/.config || { echo "::error::self update not built in"; exit 1; }
+          model=$TARGET
+          grep -qx "CONFIG_RYONG_UPDATE_MODEL=\"$model\"" $B/.config || { echo "::error::model tag is not $model"; exit 1; }
+          # the copy routine must run from RAM: it erases the flash it would otherwise run from
+          python3 - "$B/zephyr.elf" <<'PY'
+          import sys
+          from elftools.elf.elffile import ELFFile
+          e = ELFFile(open(sys.argv[1], "rb"))
+          hits = [s for s in e.get_section_by_name(".symtab").iter_symbols() if s.name == "copy_and_reset"]
+          addr = hits[0]["st_value"] if hits else 0
+          print(f"copy_and_reset at {addr:#x}")
+          sys.exit(0 if 0x20000000 <= addr < 0x20040000 else "::error::copy_and_reset is not in RAM")
+          PY
+          printf '\001RYONG-MODEL:%s\002' "$model" > /tmp/tag.bin
+          python3 -c "import sys;d=open('$B/zephyr.bin','rb').read();t=open('/tmp/tag.bin','rb').read();sys.exit(0 if d.count(t)==1 else 1)" \
+            || { echo "::error::model tag missing from the image"; exit 1; }
+          echo "self update: model $model, copy routine in RAM, tag present"
       - name: Package for the bench test (private artifact, 30 days)
         id: pkg
         shell: bash
