@@ -102,7 +102,8 @@ jobs:
           url = open("/tmp/rel/url").read().split("=", 1)[1].strip()
           data.setdefault(os.environ["TARGET"], {})[os.environ["CHANNEL"]] = {
             "run_id": info["run_id"], "tag": f"fw-{os.environ['TARGET']}-{os.environ['CHANNEL']}-r{info['run_id']}",
-            "uf2_sha256": info["uf2_sha256"], "released_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "url": url}
+            "uf2_sha256": info["uf2_sha256"], "released_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "url": url,
+            "git_sha": info.get("git_sha", "")}
           p.write_text(json.dumps(data, indent=2) + "\n")
           PY
           git add channels.json

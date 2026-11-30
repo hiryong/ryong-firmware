@@ -49,6 +49,7 @@ BUILD_ASSERT(STAGE_ADDR >= APP_ADDR + APP_SIZE || STAGE_ADDR + STAGE_SIZE <= APP
 BUILD_ASSERT(STAGE_ADDR % PAGE == 0 && APP_ADDR % PAGE == 0, "page-aligned partitions");
 BUILD_ASSERT(STAGE_ADDR + STAGE_SIZE <= 0xF4000u && APP_ADDR + APP_SIZE <= 0xF4000u, "below the bootloader");
 BUILD_ASSERT(sizeof(CONFIG_RYONG_UPDATE_MODEL) <= 40);
+BUILD_ASSERT(sizeof(CONFIG_RYONG_UPDATE_BUILD_ID) <= 65);
 
 /* Every image carries its model; Finish looks for this keyboard's tag in the staged image. */
 #define MODEL_TAG "\001RYONG-MODEL:" CONFIG_RYONG_UPDATE_MODEL "\002"
@@ -185,6 +186,7 @@ static bool handle(const zmk_custom_CallRequest *raw, pb_callback_t *encoded) {
     r->max_size = MAX_IMAGE;
     r->chunk = CHUNK;
     strncpy(r->model, CONFIG_RYONG_UPDATE_MODEL, sizeof(r->model) - 1);
+    strncpy(r->build_id, CONFIG_RYONG_UPDATE_BUILD_ID, sizeof(r->build_id) - 1);
     if (!pb_decode(&stream, ryong_self_update_Request_fields, &req)) return true;
 
     const struct flash_area *fa;

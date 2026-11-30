@@ -5,7 +5,7 @@ config RYONG_UPDATE_RPC
 config RYONG_SELF_UPDATE
     bool "Firmware update over the Studio connection (Bluetooth or USB)"
     depends on ZMK_STUDIO && SOC_SERIES_NRF52X
-    depends on $(dt_nodelabel_exists,ryong_stage_partition)
+    depends on $(dt_nodelabel_enabled,ryong_stage_partition)
     default y
     select FLASH
     select FLASH_MAP
@@ -23,10 +23,12 @@ config RYONG_UPDATE_MODEL
     help
       Also the model tag every image carries; a self update takes only an image with this tag.
 
-if RYONG_UPDATE_RPC
 config RYONG_UPDATE_BUILD_ID
     string "Source build identity"
     default "development"
+    depends on RYONG_UPDATE_RPC || RYONG_SELF_UPDATE
+
+if RYONG_UPDATE_RPC
 config RYONG_UPDATE_VERSION
     int "Monotonic release version"
     default 0

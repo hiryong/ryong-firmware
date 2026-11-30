@@ -120,7 +120,7 @@ jobs:
               "-DZMK_EXTRA_MODULES=/tmp/fw/board;$W/modules/ryong-holdtap;$W/modules/ryong-host-layout;$W/modules/ryong-ble-profiles;$W/modules/ryong-runtime-settings;$W/modules/ryong-named-macro;$W/modules/ryong-update" \
               "-DEXTRA_CONF_FILE=$W/experiments/dya-runtime/geist-runtime.conf;$W/experiments/host-layout/host-layout.conf;$W/experiments/host-layout/ble-profiles.conf;$W/experiments/host-layout/runtime-settings.conf;$W/experiments/self-update/self-update.conf;/tmp/admin-settings.conf" \
               "-DEXTRA_DTC_OVERLAY_FILE=$W/experiments/dya-runtime/geist-runtime.overlay;$W/experiments/host-layout/host-layout.overlay;/tmp/fw/runtime-defaults.overlay;$W/experiments/self-update/geist-stage.overlay" \
-              "-DCONFIG_RYONG_UPDATE_MODEL=\"geist\""
+              "-DCONFIG_RYONG_UPDATE_MODEL=\"geist\"" "-DCONFIG_RYONG_UPDATE_BUILD_ID=\"${GITHUB_SHA}\""
           fi
       - name: Confirm every requested setting reached the firmware
         shell: bash
