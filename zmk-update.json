@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-11-23T00:52:49Z",
+  "checked_at": "2026-11-30T01:20:00Z",
   "current": {
     "zmk": "ed56d81",
     "label": "공식 ZMK main 2026-05-26 + 자체 보관 확장"
@@ -7,10 +7,10 @@
   "latest_release": "v0.3.0",
   "note": "v0.3.0 (2025-08-01) is older than our base; nothing to port.",
   "fixes": {
-    "checked_at": "2026-11-23T00:52:49Z",
-    "last_zmk_commit": "4de31336",
+    "checked_at": "2026-11-30T01:20:00Z",
+    "last_zmk_commit": "08a86e66",
     "last_zephyr_commit": "10ba6d0cb38bc3d258775d27982f707599320085",
-    "advisories_checked_through": "2026-11-23",
+    "advisories_checked_through": "2026-11-30",
     "important": [
       {
         "source": "advisory",
@@ -23,29 +23,59 @@
         "ref": "6a7590c1 (#3514)",
         "what": "길이가 다른 콤보가 겹칠 때 콤보 대기 시간이 갱신되지 않아 키가 늦게 나오거나 뗄 때까지 안 나오던 문제 → 우리 런타임 콤보에 같은 수정 반영(기본 내장 콤보는 겹치지 않아 해당 없음)",
         "already_ours": false
+      },
+      {
+        "source": "advisory",
+        "ref": "GHSA-4w3r-v9q9-4462 (CVE-2026-2411; Zephyr c3386f92)",
+        "what": "페어링된 컴퓨터의 주소를 흉내 낸 기기가 암호화 전 잠깐 동안 키 입력을 받아볼 수 있던 블루투스 보안 문제 → 우리 Zephyr에 수정 반영",
+        "already_ours": false
       }
     ],
     "candidate": {
-      "branch": "zmk-fix/2026-11-16",
+      "branch": "zmk-fix/2026-11-30",
       "status": "ready",
-      "summary": "블루투스 보안 수정 1건(근처 기기가 키보드를 재시작시킬 수 있던 문제)을 넣었습니다.\n웹에서 만든 콤보가 겹칠 때 키가 늦게 나오던 문제도 고쳤습니다.\n저장된 키맵·콤보·블루투스 연결 정보는 그대로 유지됩니다.\n모든 자동 검사와 3종 펌웨어 빌드가 통과해 작업 브랜치에 합쳤습니다.\n빌드 성공은 실제 키보드 시험이 아닙니다. 벤치 테스트 후 /admin에서 배포해 주세요.",
+      "summary": "블루투스 보안 수정 1건을 넣었습니다: 이미 연결해 둔 컴퓨터인 척하는 기기가 연결 직후 잠깐 키 입력을 엿볼 수 있던 문제입니다.\n이제 암호화가 끝나기 전에는 키 입력을 보내지 않습니다.\n저장된 키맵·콤보·블루투스 연결 정보는 그대로 유지됩니다.\n모든 자동 검사와 3종 펌웨어 빌드가 통과해 작업 브랜치에 합쳤습니다.\n빌드 성공은 실제 키보드 시험이 아닙니다. 벤치 테스트 후 /admin에서 배포해 주세요.",
       "builds": [
         {
           "target": "bt60",
-          "run": 43785089842
+          "run": 46331932053
         },
         {
           "target": "bt60-oreo",
-          "run": 43785093173
+          "run": 46331935259
         },
         {
-          "target": "ryong60",
-          "run": 43785096516
+          "target": "geist",
+          "run": 46331938360
         }
       ],
-      "prepared_at": "2026-11-16T01:25:20Z",
-      "details_url": "https://github.com/hiryong/ryong-firmware/compare/7f13f089f7f30b77b834475a3bbf1210dcc3f5e1...7f4c04c0488604a9c4e4101d6d70862d464a5ac8",
-      "merged": "d29635ce947df1322f788df97b0dadfb7b8933ef"
-    }
+      "prepared_at": "2026-11-30T01:02:32Z",
+      "details_url": "https://github.com/hiryong/ryong-firmware/compare/7cfc3d95636ad2c335a24e6488a5a5bcdd8fe835...746d3968e6a297480efc32ea10d13c91588e918a",
+      "merged": "c11608ca30899373981bc3e6b0ac78c53ee5042d"
+    },
+    "previous_candidates": [
+      {
+        "branch": "zmk-fix/2026-11-16",
+        "status": "ready",
+        "summary": "블루투스 보안 수정 1건(근처 기기가 키보드를 재시작시킬 수 있던 문제)을 넣었습니다.\n웹에서 만든 콤보가 겹칠 때 키가 늦게 나오던 문제도 고쳤습니다.\n저장된 키맵·콤보·블루투스 연결 정보는 그대로 유지됩니다.\n모든 자동 검사와 3종 펌웨어 빌드가 통과해 작업 브랜치에 합쳤습니다.\n빌드 성공은 실제 키보드 시험이 아닙니다. 벤치 테스트 후 /admin에서 배포해 주세요.",
+        "builds": [
+          {
+            "target": "bt60",
+            "run": 43785089842
+          },
+          {
+            "target": "bt60-oreo",
+            "run": 43785093173
+          },
+          {
+            "target": "ryong60",
+            "run": 43785096516
+          }
+        ],
+        "prepared_at": "2026-11-16T01:25:20Z",
+        "details_url": "https://github.com/hiryong/ryong-firmware/compare/7f13f089f7f30b77b834475a3bbf1210dcc3f5e1...7f4c04c0488604a9c4e4101d6d70862d464a5ac8",
+        "merged": "d29635ce947df1322f788df97b0dadfb7b8933ef"
+      }
+    ]
   }
 }
