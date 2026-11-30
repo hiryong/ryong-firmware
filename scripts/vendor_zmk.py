@@ -107,14 +107,18 @@ def manifest(path):
 def apply(workspace):
     check_patches()
     ws = Path(workspace)
+    cleaned = set()
     for item in BASE["patches"]:
         repo = ws / item["repo_path"]
         head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
         if head != item["applies_to"]:
             raise SystemExit(f"{item['repo_path']} is at {head[:7]}, the patch was reviewed for {item['applies_to'][:7]}")
         # A restored cache may still hold files a previous run added; start from the clean commit.
-        subprocess.run(["git", "-C", str(repo), "restore", "--source=HEAD", "--worktree", "--staged", "."], check=True)
-        subprocess.run(["git", "-C", str(repo), "clean", "-fdq"], check=True)
+        # Only once per repository: several patches may apply to the same one (e.g. zephyr).
+        if item["repo_path"] not in cleaned:
+            subprocess.run(["git", "-C", str(repo), "restore", "--source=HEAD", "--worktree", "--staged", "."], check=True)
+            subprocess.run(["git", "-C", str(repo), "clean", "-fdq"], check=True)
+            cleaned.add(item["repo_path"])
         subprocess.run(["git", "-C", str(repo), "apply", "--check", str(VENDOR / item["file"])], check=True)
         subprocess.run(["git", "-C", str(repo), "apply", str(VENDOR / item["file"])], check=True)
         print(f"applied {item['file']} to {item['repo_path']}")

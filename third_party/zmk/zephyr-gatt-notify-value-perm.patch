@@ -1,0 +1,100 @@
+Bluetooth: GATT: check the characteristic value's permissions on notify/indicate
+
+Backport to zmkfirmware/zephyr v4.1.0+zmk-fixes (10ba6d0) of upstream Zephyr
+c3386f92fe81 ("Bluetooth: GATT: Enforce characteristic permissions", PR #108371;
+backported upstream to v4.4-branch #111535, v4.3-branch #111536, v3.7-branch
+#111620). Fixes GHSA-4w3r-v9q9-4462 / CVE-2026-2411: when a characteristic
+declaration is passed to bt_gatt_notify/indicate, the security check used the
+declaration's permissions (none) instead of the value's. ZMK's hog.c sends
+keyboard, consumer and mouse reports this way, so a central that connects with
+a paired computer's address but without its keys could receive key reports
+before the link is encrypted. With this fix such reports are refused (-EPERM)
+until the link is encrypted. The hunks are the upstream ones unchanged.
+
+diff --git a/subsys/bluetooth/host/gatt.c b/subsys/bluetooth/host/gatt.c
+index ee1f053..f1b9f57 100644
+--- a/subsys/bluetooth/host/gatt.c
++++ b/subsys/bluetooth/host/gatt.c
+@@ -2880,6 +2880,26 @@ struct bt_gatt_attr *bt_gatt_find_by_uuid(const struct bt_gatt_attr *attr,
+ 	return found;
+ }
+ 
++/**
++ * This function is meant to resolve attr to the characteristic value attribute.
++ * If attr is a characteristic declaration, returns the next attribute (the value).
++ * Otherwise returns attr unchanged.
++ */
++static const struct bt_gatt_attr *
++bt_gatt_attr_resolve_value(const struct bt_gatt_attr *attr)
++{
++	/* Due to the following requirement in the Core Spec Version 6.3 | Vol 3, Part G,
++	 * Section 3.3 we can always assume that the next attribute is the Characteristic Value:
++	 * The Characteristic Value declaration shall exist immediately following the
++	 * characteristic declaration.
++	 */
++	if (bt_uuid_cmp(attr->uuid, BT_UUID_GATT_CHRC) == 0) {
++		return bt_gatt_attr_next(attr);
++	}
++
++	return attr;
++}
++
+ int bt_gatt_notify_cb(struct bt_conn *conn,
+ 		      struct bt_gatt_notify_params *params)
+ {
+@@ -2923,6 +2943,14 @@ int bt_gatt_notify_cb(struct bt_conn *conn,
+ 		data.handle = bt_gatt_attr_value_handle(data.attr);
+ 	}
+ 
++	/* If attribute is a characteristic declaration, resolve to the value
++	 * attribute to ensure the correct permissions are checked
++	 */
++	params->attr = bt_gatt_attr_resolve_value(data.attr);
++	if (params->attr == NULL) {
++		return -EINVAL;
++	}
++
+ 	if (conn) {
+ 		return gatt_notify(conn, data.handle, params);
+ 	}
+@@ -2992,14 +3020,22 @@ static int gatt_notify_multiple_verify_params(struct bt_conn *conn,
+ 					     struct bt_gatt_notify_params params[],
+ 					     uint16_t num_params, size_t *total_len)
+ {
++	const struct bt_gatt_attr *attr = NULL;
++
+ 	for (uint16_t i = 0; i < num_params; i++) {
+ 		/* Compute the total data length. */
+ 		*total_len += params[i].len;
+ 
++		/* If attribute is a characteristic declaration, resolve to the value
++		 * attribute to ensure the correct permissions are checked
++		 */
++		attr = bt_gatt_attr_resolve_value(params[i].attr);
++		if (attr == NULL) {
++			return -EINVAL;
++		}
++
+ 		/* Confirm that the connection has the correct level of security. */
+-		if (bt_gatt_check_perm(conn, params[i].attr,
+-				       BT_GATT_PERM_READ_ENCRYPT |
+-				       BT_GATT_PERM_READ_AUTHEN)) {
++		if (bt_gatt_check_perm(conn, attr, BT_GATT_PERM_READ_ENCRYPT_MASK)) {
+ 			LOG_WRN("Link is not encrypted");
+ 			return -EPERM;
+ 		}
+@@ -3148,6 +3184,14 @@ int bt_gatt_indicate(struct bt_conn *conn,
+ 		data.handle = bt_gatt_attr_value_handle(data.attr);
+ 	}
+ 
++	/* If attribute is a characteristic declaration, resolve to the value
++	 * attribute to ensure the correct permissions are checked
++	 */
++	params->attr = bt_gatt_attr_resolve_value(data.attr);
++	if (params->attr == NULL) {
++		return -EINVAL;
++	}
++
+ 	if (conn) {
+ 		params->_ref = 1;
+ 		return gatt_indicate(conn, data.handle, params);

@@ -27,6 +27,38 @@ class VendorZmkTest(unittest.TestCase):
     def test_bt60_uses_official_zmk(self):
         self.check(["scripts/prepare_bt60.py", "--host-layout"])
 
+    def test_two_patches_on_one_repo_both_stay_applied(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import hashlib, vendor_zmk
+        with tempfile.TemporaryDirectory() as temp:
+            t = Path(temp)
+            repo = t / "ws/zephyr"
+            repo.mkdir(parents=True)
+            git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True, text=True).stdout.strip()
+            git("init", "-q")
+            (repo / "a.txt").write_text("one\n")
+            (repo / "b.txt").write_text("two\n")
+            git("add", ".")
+            git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "base")
+            head = git("rev-parse", "HEAD")
+            patches = []
+            for name, f, new in (("p1.patch", "a.txt", "ONE\n"), ("p2.patch", "b.txt", "TWO\n")):
+                old = (repo / f).read_text()
+                (repo / f).write_text(new)
+                (t / name).write_text(git("diff") + "\n")
+                (repo / f).write_text(old)
+                patches.append({"file": name, "repo_path": "zephyr", "applies_to": head,
+                                "sha256": hashlib.sha256((t / name).read_bytes()).hexdigest()})
+            saved = (vendor_zmk.BASE, vendor_zmk.VENDOR)
+            try:
+                vendor_zmk.BASE = dict(saved[0], patches=patches)
+                vendor_zmk.VENDOR = t
+                vendor_zmk.apply(t / "ws")
+            finally:
+                vendor_zmk.BASE, vendor_zmk.VENDOR = saved
+            self.assertEqual((repo / "a.txt").read_text(), "ONE\n")
+            self.assertEqual((repo / "b.txt").read_text(), "TWO\n")
+
     def test_patch_hashes_are_pinned(self):
         subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0,'scripts'); import vendor_zmk; vendor_zmk.check_patches()"], cwd=ROOT, check=True)
 
