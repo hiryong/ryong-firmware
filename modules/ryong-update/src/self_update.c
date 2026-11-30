@@ -39,7 +39,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #define APP_SIZE FIXED_PARTITION_SIZE(code_partition)
 #define MAX_IMAGE MIN(STAGE_SIZE, APP_SIZE)
 #define PAGE 4096u
-#define CHUNK 192u
+#define CHUNK 176u /* data per Write that, with its offset and framing, fits the 192-byte request payload */
 /* Adafruit nRF52 bootloader settings page (bootloader_settings_t: bank_0, bank_0_crc, ...) */
 #define BL_SETTINGS 0x000FF000u
 #define BANK_VALID_APP 0x0001u
@@ -217,7 +217,7 @@ static bool handle(const zmk_custom_CallRequest *raw, pb_callback_t *encoded) {
         const ryong_self_update_Write *w = &req.request_type.write;
         if (!st.active) rc = -EPERM;
         else if (w->offset != st.next) rc = -ESPIPE; /* in order only; next_offset says where */
-        else if (!w->data.size || w->offset + w->data.size > st.size) rc = -EINVAL;
+        else if (!w->data.size || w->data.size > CHUNK || w->offset + w->data.size > st.size) rc = -EINVAL;
         else if (w->data.size % 4 && w->offset + w->data.size != st.size) rc = -EINVAL;
         else {
             rc = stage_write(fa, w->offset, w->data.bytes, w->data.size);
