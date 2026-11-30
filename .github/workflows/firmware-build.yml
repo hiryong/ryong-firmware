@@ -142,7 +142,7 @@ jobs:
           model=$TARGET
           grep -qx "CONFIG_RYONG_UPDATE_MODEL=\"$model\"" $B/.config || { echo "::error::model tag is not $model"; exit 1; }
           # the copy routine must run from RAM: it erases the flash it would otherwise run from
-          python3 - "$B/zephyr.elf" <<'PY'
+          python3 - "$B/zmk.elf" <<'PY'
           import sys
           from elftools.elf.elffile import ELFFile
           e = ELFFile(open(sys.argv[1], "rb"))
@@ -152,7 +152,7 @@ jobs:
           sys.exit(0 if 0x20000000 <= addr < 0x20040000 else "::error::copy_and_reset is not in RAM")
           PY
           printf '\001RYONG-MODEL:%s\002' "$model" > /tmp/tag.bin
-          python3 -c "import sys;d=open('$B/zephyr.bin','rb').read();t=open('/tmp/tag.bin','rb').read();sys.exit(0 if d.count(t)==1 else 1)" \
+          python3 -c "import sys;d=open('$B/zmk.bin','rb').read();t=open('/tmp/tag.bin','rb').read();sys.exit(0 if d.count(t)==1 else 1)" \
             || { echo "::error::model tag missing from the image"; exit 1; }
           echo "self update: model $model, copy routine in RAM, tag present"
       - name: Package for the bench test (private artifact, 30 days)
