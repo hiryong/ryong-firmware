@@ -419,7 +419,7 @@ function Release({ onError, focus, setFocus }: { onError: (e: unknown) => void; 
           </div>;
         })}
         {msg && <p className="ry-note" role="status">{msg}</p>}
-        <p className="ry-faint">{t("Releasing creates a GitHub Release and a channel record. There is no package signing yet, so it isn't offered as a web update to users.", "배포하면 GitHub Release와 채널 기록이 생겨요. 아직 패키지 서명 체계가 없어서, 사용자 웹 업데이트로는 제공되지 않아요.")}</p>
+        <p className="ry-faint">{t("Released firmware shows up on keys.ryong.com under Keyboard settings → Firmware update, for keyboards of that model, which install it over Bluetooth or USB. Keyboards still on firmware without this update need one USB install first.", "배포하면 keys.ryong.com의 키보드 설정 → 펌웨어 업데이트에 그 모델용으로 바로 나타나고, 블루투스나 USB로 설치할 수 있어요. 이 기능이 없는 예전 펌웨어 키보드는 처음 한 번만 USB로 넣어 주세요.")}</p>
       </div>
     </Section>
   </>;

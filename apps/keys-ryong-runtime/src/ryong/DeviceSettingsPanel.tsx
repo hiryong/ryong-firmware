@@ -38,7 +38,6 @@ export function DeviceSettingsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [reload, setReload] = useState(0);
-  const [confirmDfu, setConfirmDfu] = useState(false), [dfuSent, setDfuSent] = useState(false);
   const [build, setBuild] = useState<string | null>(null);
   const at = useRef(conn); at.current = conn;
   const brtTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -201,22 +200,6 @@ export function DeviceSettingsPanel() {
       {state.caps!.btIndicator && draft.btIndicator && indicator()}
       {!state.caps!.backlight && !state.caps!.underglow && <p className="ry-faint">{t("This firmware has no lights built in.", "이 펌웨어에는 조명 기능이 없어요.")}</p>}
       <FirmwareUpdateCard />
-      {state.caps!.bleUpdate && <section className="ry-card ry-setcard" aria-label={t("Wireless firmware update", "무선 펌웨어 업데이트")}>
-        <Row title={t("Wireless firmware update", "무선 펌웨어 업데이트")}
-          hint={t("Easier: “Firmware update” above installs released firmware directly. This one is for a phone app: it restarts the keyboard so it waits for new firmware over Bluetooth, for Nordic's phone app “nRF Device Firmware Update” (with the build's file ending in -bluetooth.zip). Web pages can't send it: browsers block this kind of Bluetooth update. To go back without updating, turn the keyboard off and on. Over USB: copy the .uf2 file onto the drive that appears.",
-            "더 쉬운 방법: 위의 “펌웨어 업데이트”에서 배포된 펌웨어를 바로 설치할 수 있어요. 이건 휴대폰 앱용이에요. 키보드가 블루투스로 새 펌웨어를 기다리는 상태로 다시 켜져요. 그다음 Nordic의 휴대폰 앱 “nRF Device Firmware Update”로 빌드 파일(이름이 -bluetooth.zip으로 끝남)을 보내면 설치돼요. 이 방식은 브라우저가 막고 있어서 웹페이지에서는 보낼 수 없어요. 업데이트 없이 돌아가려면 키보드 전원을 껐다 켜세요. USB로는 나타나는 드라이브에 .uf2 파일을 복사하면 돼요.")}>
-          {confirmDfu ? <span className="ry-gap">
-            <button className="ry-text" onClick={() => setConfirmDfu(false)}>{t("Cancel", "취소")}</button>
-            <button className="ry-primary" disabled={busy} onClick={async () => {
-              setError(null);
-              try { await dev!.bleUpdate(); setDfuSent(true); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-              setConfirmDfu(false);
-            }}>{t("Restart now", "지금 다시 시작")}</button></span>
-            : <span className="ry-gap">
-              <button className="ry-outline" disabled={busy || dirty} onClick={() => setConfirmDfu(true)}>{t("Wait for update", "업데이트 대기로 켜기")}</button></span>}
-        </Row>
-        {dfuSent && <p className="ry-note" role="status">{t("The keyboard is restarting to wait for new firmware. It shows up as a “DFU” device (often “AdaDFU”).", "키보드가 새 펌웨어를 기다리는 상태로 다시 켜지고 있어요. “DFU” 장치(보통 “AdaDFU”)로 보여요.")}</p>}
-      </section>}
       <p className="ry-faint">{t("Not changeable here: how many keys can be pressed at once (N-key rollover), mouse-movement keys, Bluetooth signal strength, and the unlock step before editing. These are set when the firmware is made, by the keyboard maker.",
         "여기서 바꿀 수 없는 것: 동시에 누를 수 있는 키 개수(N키 롤오버), 마우스를 움직이는 키, Bluetooth 신호 세기, 편집 전 잠금 해제 단계. 이건 펌웨어를 만들 때 키보드 제작자가 정해요.")}</p>
       <div className="ry-savebar">
