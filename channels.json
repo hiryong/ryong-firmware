@@ -8,5 +8,15 @@
       "url": "https://github.com/hiryong/ryong-firmware/releases/tag/fw-bt60-beta-r46774682515",
       "git_sha": "9155078d8717e6c6d18b9ec9b1f27b6fb349d0d9"
     }
+  },
+  "bt60-oreo": {
+    "beta": {
+      "run_id": 46774692143,
+      "tag": "fw-bt60-oreo-beta-r46774692143",
+      "uf2_sha256": "8edef4074ce08816f74f76172fea774db5fb460dcca0743bbab9170978ca33ea",
+      "released_at": "2026-12-02T00:01:58.217679+00:00",
+      "url": "https://github.com/hiryong/ryong-firmware/releases/tag/fw-bt60-oreo-beta-r46774692143",
+      "git_sha": "9155078d8717e6c6d18b9ec9b1f27b6fb349d0d9"
+    }
   }
 }
