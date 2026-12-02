@@ -1,12 +1,12 @@
 {
   "bt60": {
     "beta": {
-      "run_id": 46540786865,
-      "tag": "fw-bt60-beta-r46540786865",
-      "uf2_sha256": "8ff767f925543b85739276695323797c1fce83c8bfa12eee7e5feab034b217f7",
-      "released_at": "2026-12-01T22:56:41.547403+00:00",
-      "url": "https://github.com/hiryong/ryong-firmware/releases/tag/fw-bt60-beta-r46540786865",
-      "git_sha": "71a00abdb57bd80fa0e40ed12975e4efbb25d0f6"
+      "run_id": 46774682515,
+      "tag": "fw-bt60-beta-r46774682515",
+      "uf2_sha256": "1f4f648839314ee75d00473095c35d2fa104a5ed4502dc44616176d974459475",
+      "released_at": "2026-12-02T00:01:34.130836+00:00",
+      "url": "https://github.com/hiryong/ryong-firmware/releases/tag/fw-bt60-beta-r46774682515",
+      "git_sha": "9155078d8717e6c6d18b9ec9b1f27b6fb349d0d9"
     }
   }
 }
