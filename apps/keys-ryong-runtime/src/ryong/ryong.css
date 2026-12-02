@@ -119,6 +119,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--i
 .ry-tab { min-height: 36px; padding: 0 14px; border-radius: 9999px; border: 0; background: transparent; color: var(--mute); font-size: 13px; cursor: pointer; white-space: nowrap; }
 .ry-tab[aria-pressed="true"] { background: rgba(255, 255, 255, 0.12); color: var(--ink); }
 .ry-tab:hover { color: var(--ink); }
+.ry-new { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 9999px; background: #3b82f6; color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; vertical-align: 1px; }
 
 .ry-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 9999px; border: 0; background: var(--ink); color: #000; font-size: 14px; font-weight: 500; cursor: pointer; }
 .ry-primary:hover { background: #fff; }

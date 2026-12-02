@@ -574,6 +574,10 @@ await step("keyboard settings: firmware update — pick the released version and
   const card = page.locator("#ry-device-pane").getByLabel("펌웨어 업데이트", { exact: true });
   await card.getByText("안정판").waitFor({ timeout: 8000 });
   await card.getByText("설치된 버전 virtual").waitFor();
+  const tabBadge = page.locator(".ry-workspace-tabs .ry-tab", { hasText: "키보드 설정" }).locator(".ry-new");
+  await tabBadge.waitFor();
+  assert.equal(await tabBadge.textContent(), "새 펌웨어", "the Keyboard settings tab says there is new firmware");
+  await card.locator(".ry-new", { hasText: "새 버전" }).waitFor();
   await card.getByRole("button", { name: "설치", exact: true }).click();
   await card.getByText("키맵·설정·블루투스 연결은 그대로예요").waitFor();
   await card.getByRole("button", { name: "지금 설치" }).click();
@@ -581,6 +585,7 @@ await step("keyboard settings: firmware update — pick the released version and
   const got = await page.evaluate(() => window.__ryongVirtual.installed);
   assert.equal(got.size, 20000, "the keyboard received the whole image");
   assert.deepEqual(got.head, [0, 13, 26, 39, 52, 65, 78, 91], "…from its first byte");
+  assert.equal(await tabBadge.count(), 0, "after installing, no new-firmware badge");
   await page.screenshot({ path: `${output}/10-firmware-update.png`, fullPage: true });
 });
 

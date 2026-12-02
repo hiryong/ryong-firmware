@@ -23,6 +23,7 @@ Build the firmware and settings site for user-designed, non-split keyboards. Fir
 - No split keyboard support, third-party keyboards or broad MCU compatibility work in phase one.
 - NEVER flash hardware or distribute an installable firmware image without explicit validation of its real board.
   - **Owner's decision 2026-11-16 (fewer than 5 users):** the owner may release any successful admin build from keys.ryong.com/admin without a bench-test record. Kept: the board check in `scripts/firmware_release_gate.py` (admin build of `dev/keys-ryong-runtime`, its own UF2 by SHA-256, a known board, a well-formed nRF52840 UF2, once per channel). Agents still never flash hardware or start a release themselves.
+  - 2026-12-02: at the owner's explicit request in chat ("무선 펌웨어 되는지 테스트해보게 펌웨어 하나만 업데이트해줘"), the agent released runs 46774682515 (bt60) and 46774692143 (bt60-oreo) to beta for the site-update test. A release needs such an explicit request each time.
 
 ## Process
 1. Read README and docs before changing code.

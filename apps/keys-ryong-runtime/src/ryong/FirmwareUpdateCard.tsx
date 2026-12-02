@@ -9,6 +9,7 @@ import { LockStateContext } from "../rpc/LockStateContext";
 import { LockState } from "@zmkfirmware/zmk-studio-ts-client/core";
 import { selfUpdater, uf2ToImage, SelfUpdateInfo } from "./runtime/selfUpdate";
 import { t } from "./i18n";
+import { newestRelease, setNewFirmware } from "./runtime/firmwareNotice";
 
 type Release = { run_id: number; tag: string; released_at: string; git_sha?: string };
 type Updater = NonNullable<Awaited<ReturnType<typeof selfUpdater>>>;
@@ -73,6 +74,10 @@ export function FirmwareUpdateCard() {
   }
 
   const installed = (r: Release) => !!r.git_sha && !!info?.buildId && r.git_sha === info.buildId;
+  const newest = releases ? newestRelease(releases) : null;
+  const isNew = (r: Release) => !done && r === newest && !installed(r);
+  useEffect(() => { setNewFirmware(!!(ready && newest && isNew(newest))); });
+  useEffect(() => () => setNewFirmware(false), []);
   const date = (s: string) => { const d = new Date(s); return isNaN(+d) ? s : d.toLocaleDateString(); };
   const pct = progress ? Math.floor((progress.sent / Math.max(1, progress.total)) * 100) : 0;
 
@@ -92,7 +97,7 @@ export function FirmwareUpdateCard() {
       {releases && CHANNELS.filter((c) => releases[c]).map((c) => {
         const r = releases[c];
         return <div key={c} className="ry-row" style={{ alignItems: "center", gap: 12, margin: "8px 0" }}>
-          <span style={{ flex: 1 }}><b>{channelName(c)}</b> <span className="ry-faint">r{r.run_id} · {date(r.released_at)}{r.git_sha ? ` · ${r.git_sha.slice(0, 7)}` : ""}</span></span>
+          <span style={{ flex: 1 }}><b>{channelName(c)}</b>{isNew(r) && <span className="ry-new">{t("New", "새 버전")}</span>} <span className="ry-faint">r{r.run_id} · {date(r.released_at)}{r.git_sha ? ` · ${r.git_sha.slice(0, 7)}` : ""}</span></span>
           {installed(r) ? <span className="ry-faint">{t("Installed", "설치됨")}</span>
             : confirm === c ? <span className="ry-gap">
               <button className="ry-text" onClick={() => setConfirm(null)}>{t("Cancel", "취소")}</button>

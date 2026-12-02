@@ -10,6 +10,7 @@ import type { RuntimeView } from "./runtime/modelBridge";
 import { HostPanel } from "./HostPanel";
 import { DeviceSettingsPanel } from "./DeviceSettingsPanel";
 import { t } from "./i18n";
+import { useNewFirmware } from "./runtime/firmwareNotice";
 
 type Section = "keymap" | "host" | "device" | RuntimeSection;
 
@@ -33,6 +34,7 @@ export function RuntimePanel({ open, onClose, deviceName, onSaved, keymap, onSec
   const [section, setSection] = useState<Section>("keymap");
   const [dirty, setDirty] = useState(false);
   const [view, setView] = useState<RuntimeView | null>(null);
+  const newFirmware = useNewFirmware();
   useEffect(() => onSectionChange?.(section), [section, onSectionChange]);
   useEffect(() => {
     const go = (e: Event) => { const k = (e as CustomEvent<FeatureTarget>).detail.kind; setSection(k === "dance" ? "tapDances" : k === "macro" ? "macros" : "settings"); };
@@ -65,7 +67,8 @@ export function RuntimePanel({ open, onClose, deviceName, onSaved, keymap, onSec
     <nav className="ry-tabs ry-workspace-tabs" aria-label={t("Keyboard settings sections", "키보드 설정 메뉴")}>
       {tabs.map(tab => <button key={tab.id} className="ry-tab" aria-pressed={section === tab.id}
         aria-controls={tab.id === "keymap" ? "ry-keymap-pane" : tab.id === "host" ? "ry-host-pane" : tab.id === "device" ? "ry-device-pane" : "ry-dynamic-pane"}
-        onClick={() => setSection(tab.id)}>{tab.label}{dirty && tab.id !== "keymap" && tab.id !== "host" && tab.id !== "device" && <span aria-label={t("Unsaved changes", "저장 안 된 변경")}> ·</span>}</button>)}
+        aria-description={tab.id === "device" && newFirmware ? t("New firmware available", "새 펌웨어가 있어요") : undefined}
+        onClick={() => setSection(tab.id)}>{tab.label}{tab.id === "device" && newFirmware && <span className="ry-new" aria-hidden="true" title={t("New firmware available", "새 펌웨어가 있어요")}>{t("New", "새 펌웨어")}</span>}{dirty && tab.id !== "keymap" && tab.id !== "host" && tab.id !== "device" && <span aria-label={t("Unsaved changes", "저장 안 된 변경")}> ·</span>}</button>)}
     </nav>
     <RuntimeBindingsContext.Provider value={view}>
     <section id="ry-keymap-pane" className="ry-workspace-keymap" hidden={section !== "keymap"}>
