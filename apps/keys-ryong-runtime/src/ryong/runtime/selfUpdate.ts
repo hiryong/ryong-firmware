@@ -9,6 +9,7 @@ import type { RpcConnection } from "@zmkfirmware/zmk-studio-ts-client/index";
 import { callRuntimePayload, discoverRuntime } from "./customRpc";
 import * as S from "./proto/self_update";
 import { t } from "../i18n";
+import { linkOf } from "./linkKind";
 
 export const SELF_UPDATE_SUBSYSTEM = "ryong__self_update";
 /** UF2 family ID of the nRF52840 (Adafruit bootloader) */
@@ -88,7 +89,9 @@ export async function selfUpdater(conn: RpcConnection, io = { discover: discover
       if (!begin.ok) throw Error(errnoText(begin.error));
       // 176 data bytes + offset and framing stay under the keyboard's 192-byte request payload
       const chunk = Math.max(4, Math.min(info.chunk || 176, 176)) & ~3;
-      const WINDOW = 4; // writes in flight; the keyboard takes them in order
+      // writes in flight; the keyboard takes them in order. Over USB one at a time: a burst would
+      // overflow its 256-byte receive buffer (seen 2026-12-04: "stopped answering" over USB).
+      const WINDOW = linkOf(conn) === "bluetooth" ? 4 : 1;
       let next = 0, sent = 0;
       const inflight: Promise<S.Response>[] = [];
       progress(0, data.length);

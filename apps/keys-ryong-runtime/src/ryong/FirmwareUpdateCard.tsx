@@ -105,8 +105,8 @@ export function FirmwareUpdateCard() {
             : <button className="ry-outline" disabled={!!running || done} onClick={() => setConfirm(c)}>{t("Install", "설치")}</button>}
         </div>;
       })}
-      {confirm && <p className="ry-note">{t("Takes about a minute over Bluetooth. Keymap, settings and Bluetooth pairings stay. The keyboard restarts at the end; connect again afterwards.",
-        "블루투스로 1분쯤 걸려요. 키맵·설정·블루투스 연결은 그대로예요. 끝나면 키보드가 다시 켜지니 그다음 다시 연결하세요.")}</p>}
+      {confirm && <p className="ry-note">{t("About a minute over Bluetooth, much less over USB. Keymap, settings and Bluetooth pairings stay. The keyboard restarts at the end; connect again afterwards.",
+        "블루투스로는 1분쯤, USB로는 훨씬 빨리 끝나요. 키맵·설정·블루투스 연결은 그대로예요. 끝나면 키보드가 다시 켜지니 그다음 다시 연결하세요.")}</p>}
     </>}
     {progress && <>
       <p role="status">{progress.stage === "download" ? t("Getting the firmware…", "펌웨어를 가져오는 중…")

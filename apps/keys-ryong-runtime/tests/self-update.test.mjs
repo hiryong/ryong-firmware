@@ -46,6 +46,13 @@ function keyboard({ model = "bt60", locked = false, dropAt = -1 } = {}) {
     discover: async () => [{ index: 3, identifier: "ryong__ble_profiles" }, { index: 9, identifier: "ryong__self_update" }],
     payload: async (_c, index, bytes, max) => {
       assert.equal(index, 9);
+      k.open = (k.open ?? 0) + 1; k.maxOpen = Math.max(k.maxOpen ?? 0, k.open);
+      await new Promise((r) => setTimeout(r, 0));
+      try { return await answer(bytes, max); } finally { k.open--; }
+    },
+  };
+  const answer = async (bytes, max) => {
+    {
       assert.ok(bytes.length <= max && max <= 192, "request fits the keyboard's buffer");
       k.maxPayload = Math.max(k.maxPayload, bytes.length);
       const q = S.Request.decode(bytes);
@@ -70,7 +77,7 @@ function keyboard({ model = "bt60", locked = false, dropAt = -1 } = {}) {
         return R({ ok: true });
       }
       return R({ ok: false, error: 22 });
-    },
+    }
   };
   return k;
 }
@@ -85,6 +92,7 @@ const seen = [];
 await up.install(img, info, (s, t) => seen.push([s, t]));
 assert.deepEqual(k.applied, firmware, "the keyboard got exactly the image, and installed it");
 assert.equal(seen.at(-1)[0], firmware.length);
+assert.equal(k.maxOpen, 1, "not known to be Bluetooth (USB): one write at a time, so the keyboard's 256-byte receive buffer never overflows");
 assert.ok(k.maxPayload > 160 && k.maxPayload <= 192, `write requests stay within the keyboard's 192-byte payload (${k.maxPayload} bytes)`);
 
 const other = keyboard({ model: "geist" });

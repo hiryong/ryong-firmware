@@ -10,6 +10,7 @@
 // Answers that cannot change while connected (behavior catalog, device info, subsystem list) are
 // remembered per connection; identical reads already in flight are shared (several parts of the
 // app ask for the keymap, layouts and lock state at the same moment).
+import { t } from "../ryong/i18n";
 import {
   MetaError,
   NoResponseError,
@@ -87,7 +88,7 @@ function timeoutFor(req: Omit<Request, "requestId">): number {
 }
 
 export class RpcTimeoutError extends Error {
-  constructor() { super("The keyboard stopped answering."); }
+  constructor() { super(t("The keyboard stopped answering. Connect it again.", "키보드가 응답하지 않아요. 다시 연결해 주세요.")); }
 }
 
 /** Close a connection cleanly (the request stream is held by this module). */

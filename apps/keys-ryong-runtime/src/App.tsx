@@ -4,6 +4,7 @@ import { RuntimePanel } from "./ryong/RuntimePanel";
 import { t } from "./ryong/i18n";
 
 import { create_rpc_connection } from "@zmkfirmware/zmk-studio-ts-client";
+import { noteLink, tagged } from "./ryong/runtime/linkKind";
 import { call_rpc } from "./rpc/logging";
 import { closeConnection } from "./rpc/pipeline";
 import { RpcErrorToast } from "./ryong/RpcErrorToast";
@@ -58,18 +59,18 @@ declare global {
  * unless the address has ?virtual (the tests open it that way). */
 const VIRTUAL_ON = import.meta.env.VITE_RYONG_RUNTIME === "1" &&
   (import.meta.env.VITE_RYONG_PREVIEW_ONLY === "1" || new URLSearchParams(location.search).has("virtual"));
-const VIRTUAL: TransportFactory[] = VIRTUAL_ON ? [{ label: t("Virtual keyboard", "가상 키보드"), connect: virtualConnect }] : [];
+const VIRTUAL: TransportFactory[] = VIRTUAL_ON ? [{ label: t("Virtual keyboard", "가상 키보드"), connect: tagged("virtual", virtualConnect) }] : [];
 const TRANSPORTS: TransportFactory[] = import.meta.env.VITE_RYONG_PREVIEW_ONLY === "1" ? VIRTUAL : [...VIRTUAL,
-  navigator.serial && { label: "USB", connect: serial_connect },
+  navigator.serial && { label: "USB", connect: tagged("usb", serial_connect) },
   // Bluetooth: WebHID on desktop Chrome/Edge (reaches the keyboard while it stays connected to the
   // computer; Ryong firmware's Studio HID report). Elsewhere (Android Chrome, Bluefy on iPhone) Web
   // Bluetooth. Not in the desktop app, which has its own Bluetooth.
   ...(window.__TAURI_INTERNALS__
     ? []
     : webHid()
-      ? [{ label: t("Bluetooth", "블루투스"), connect: hid_connect }]
+      ? [{ label: t("Bluetooth", "블루투스"), connect: tagged("bluetooth", hid_connect) }]
       : navigator.bluetooth
-        ? [{ label: t("Bluetooth", "블루투스"), connect: gatt_connect }]
+        ? [{ label: t("Bluetooth", "블루투스"), connect: tagged("bluetooth", gatt_connect) }]
         : []),
   ...(window.__TAURI_INTERNALS__
     ? [
@@ -77,7 +78,7 @@ const TRANSPORTS: TransportFactory[] = import.meta.env.VITE_RYONG_PREVIEW_ONLY =
           label: "BLE",
           isWireless: true,
           pick_and_connect: {
-            connect: tauri_ble_connect,
+            connect: tagged("bluetooth", tauri_ble_connect),
             list: ble_list_devices,
           },
         },
@@ -88,7 +89,7 @@ const TRANSPORTS: TransportFactory[] = import.meta.env.VITE_RYONG_PREVIEW_ONLY =
         {
           label: "USB",
           pick_and_connect: {
-            connect: tauri_serial_connect,
+            connect: tagged("usb", tauri_serial_connect),
             list: serial_list_devices,
           },
         },
@@ -169,6 +170,7 @@ async function connect(
   signal: AbortSignal
 ) {
   let conn = await create_rpc_connection(transport, { signal });
+  noteLink(conn, transport);
 
   connectPhase("asking");
   let details = await Promise.race([
