@@ -39,7 +39,8 @@ assert.throws(() => uf2ToImage(uf2(firmware).subarray(0, 1024)), /incomplete/);
 assert.throws(() => uf2ToImage(new Uint8Array(100)), /UF2/);
 
 // fake keyboard
-function keyboard({ model = "bt60", locked = false, dropAt = -1 } = {}) {
+function keyboard({ model = "bt60", locked = false, dropAt = -1, chunk = 176 } = {}) {
+  const limit = chunk > 176 ? 512 : 192;
   const k = { staged: null, applied: null, expect: null, writes: 0, maxPayload: 0, flash: null };
   const R = (p) => S.Response.encode(S.Response.fromPartial(p)).finish();
   k.io = {
@@ -53,11 +54,11 @@ function keyboard({ model = "bt60", locked = false, dropAt = -1 } = {}) {
   };
   const answer = async (bytes, max) => {
     {
-      assert.ok(bytes.length <= max && max <= 192, "request fits the keyboard's buffer");
+      assert.ok(bytes.length <= max && max <= limit, "request fits the keyboard's buffer");
       k.maxPayload = Math.max(k.maxPayload, bytes.length);
       const q = S.Request.decode(bytes);
       if (locked) return R({ ok: false, error: 1 });
-      if (q.info) return R({ ok: true, model, buildId: "aaaaaaa", maxSize: 0x63000, chunk: 192 });
+      if (q.info) return R({ ok: true, model, buildId: "aaaaaaa", maxSize: 0x63000, chunk });
       if (q.begin) {
         if (q.begin.model !== model) return R({ ok: false, error: 18 });
         k.expect = { size: q.begin.size, sha: Buffer.from(q.begin.sha256).toString("hex") }; k.staged = new Uint8Array(q.begin.size); k.next = 0;
@@ -67,6 +68,7 @@ function keyboard({ model = "bt60", locked = false, dropAt = -1 } = {}) {
         k.writes++;
         if (k.writes === dropAt) throw Error("link lost");
         if (q.write.offset !== k.next) return R({ ok: false, error: 29, nextOffset: k.next });
+        if (q.write.data.length > chunk) return R({ ok: false, error: 22, nextOffset: k.next });
         k.staged.set(q.write.data, q.write.offset); k.next += q.write.data.length;
         return R({ ok: true, nextOffset: k.next });
       }
@@ -87,13 +89,21 @@ assert.equal(await selfUpdater({}, { ...keyboard().io, discover: async () => [] 
 const k = keyboard();
 const up = await selfUpdater({}, k.io);
 const info = await up.info();
-assert.deepEqual({ ...info }, { model: "bt60", buildId: "aaaaaaa", maxSize: 0x63000, chunk: 192 });
+assert.deepEqual({ ...info }, { model: "bt60", buildId: "aaaaaaa", maxSize: 0x63000, chunk: 176 });
 const seen = [];
 await up.install(img, info, (s, t) => seen.push([s, t]));
 assert.deepEqual(k.applied, firmware, "the keyboard got exactly the image, and installed it");
 assert.equal(seen.at(-1)[0], firmware.length);
 assert.equal(k.maxOpen, 1, "not known to be Bluetooth (USB): one write at a time, so the keyboard's 256-byte receive buffer never overflows");
 assert.ok(k.maxPayload > 160 && k.maxPayload <= 192, `write requests stay within the keyboard's 192-byte payload (${k.maxPayload} bytes)`);
+
+// firmware since 2026-12-04 takes 496-byte writes (512-byte request payload): a third of the requests
+const big = keyboard({ chunk: 496 });
+const upBig = await selfUpdater({}, big.io);
+await upBig.install(img, await upBig.info(), () => {});
+assert.deepEqual(big.applied, firmware);
+assert.ok(big.maxPayload > 496 && big.maxPayload <= 512, `writes use the larger payload (${big.maxPayload} bytes)`);
+assert.ok(big.writes * 2.5 < k.writes, `far fewer writes (${big.writes} vs ${k.writes})`);
 
 const other = keyboard({ model: "geist" });
 const upOther = await selfUpdater({}, other.io);

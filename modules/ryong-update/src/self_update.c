@@ -39,7 +39,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #define APP_SIZE FIXED_PARTITION_SIZE(code_partition)
 #define MAX_IMAGE MIN(STAGE_SIZE, APP_SIZE)
 #define PAGE 4096u
-#define CHUNK 176u /* data per Write that, with its offset and framing, fits the 192-byte request payload */
+#define CHUNK 496u /* data per Write that, with its offset and framing, fits the 512-byte request payload */
 /* Adafruit nRF52 bootloader settings page (bootloader_settings_t: bank_0, bank_0_crc, ...) */
 #define BL_SETTINGS 0x000FF000u
 #define BANK_VALID_APP 0x0001u
@@ -62,7 +62,7 @@ ZMK_RPC_CUSTOM_SUBSYSTEM_RESPONSE_BUFFER(ryong__self_update, ryong_self_update_R
 
 static struct {
     bool active, verified;
-    uint32_t size, next, erased_to;
+    uint32_t size, next;
     uint8_t sha[32];
 } st;
 static uint32_t settings_copy[PAGE / 4];
@@ -133,17 +133,32 @@ static void apply(struct k_work *work) {
 }
 static K_WORK_DELAYABLE_DEFINE(apply_work, apply);
 
+/* Writes collect in RAM and go to flash a page at a time: one erase and one write per 4 KB. A flash
+ * operation waits for a gap in the Bluetooth radio's schedule (even while the update comes over
+ * USB), so one per request made the transfer slow. The page buffer is settings_copy, which is only
+ * used later, by apply. */
+#define page_buf ((uint8_t *)settings_copy)
+
+static int flush_page(const struct flash_area *fa, uint32_t base) {
+    int rc = flash_area_erase(fa, base, PAGE);
+    if (!rc) rc = flash_area_write(fa, base, page_buf, PAGE);
+    memset(page_buf, 0xff, PAGE);
+    return rc;
+}
+
 static int stage_write(const struct flash_area *fa, uint32_t offset, const uint8_t *data, uint32_t len) {
-    while (st.erased_to < offset + len) {
-        int rc = flash_area_erase(fa, st.erased_to, PAGE);
-        if (rc) return rc;
-        st.erased_to += PAGE;
+    while (len) {
+        uint32_t in = offset % PAGE, n = MIN(len, PAGE - in);
+        memcpy(page_buf + in, data, n);
+        offset += n;
+        data += n;
+        len -= n;
+        if (offset % PAGE == 0) {
+            int rc = flush_page(fa, offset - PAGE);
+            if (rc) return rc;
+        }
     }
-    uint8_t buf[CHUNK] __aligned(4);
-    uint32_t padded = (len + 3u) & ~3u;
-    memset(buf, 0xff, sizeof buf);
-    memcpy(buf, data, len);
-    return flash_area_write(fa, offset, buf, padded);
+    return 0;
 }
 
 /* SHA-256, vector table and model tag of the staged image. */
@@ -209,6 +224,7 @@ static bool handle(const zmk_custom_CallRequest *raw, pb_callback_t *encoded) {
         else {
             st.active = true;
             st.size = b->size;
+            memset(page_buf, 0xff, PAGE);
             memcpy(st.sha, b->sha256.bytes, sizeof st.sha);
             rc = 0;
         }
@@ -229,7 +245,8 @@ static bool handle(const zmk_custom_CallRequest *raw, pb_callback_t *encoded) {
     case ryong_self_update_Request_finish_tag:
         if (!st.active || st.next != st.size) rc = -EPERM;
         else {
-            rc = verify(fa);
+            rc = st.size % PAGE ? flush_page(fa, st.size & ~(PAGE - 1u)) : 0; /* the last, partial page */
+            if (!rc) rc = verify(fa);
             st.verified = rc == 0;
             if (!rc && req.request_type.finish.apply) {
                 st.active = false;

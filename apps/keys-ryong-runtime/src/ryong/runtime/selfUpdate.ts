@@ -66,10 +66,10 @@ function errnoText(e: number) {
 export async function selfUpdater(conn: RpcConnection, io = { discover: discoverRuntime, payload: callRuntimePayload }) {
   const sub = (await io.discover(conn)).find((s) => s.identifier === SELF_UPDATE_SUBSYSTEM);
   if (!sub) return null;
-  const call = async (req: S.Request, ms = 15000) => {
+  const call = async (req: S.Request, ms = 15000, max = 192) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const bytes = await Promise.race([io.payload(conn, sub.index, S.Request.encode(req).finish(), 192),
+      const bytes = await Promise.race([io.payload(conn, sub.index, S.Request.encode(req).finish(), max),
         new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error(t("The keyboard stopped answering. It keeps its current firmware.", "키보드가 응답을 멈췄어요. 지금 펌웨어는 그대로예요."))), ms); })]);
       return S.Response.decode(bytes);
     } finally { clearTimeout(timer); }
@@ -87,8 +87,10 @@ export async function selfUpdater(conn: RpcConnection, io = { discover: discover
       const sha256 = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
       const begin = await call(S.Request.fromPartial({ begin: { size: data.length, sha256, model: info.model } }));
       if (!begin.ok) throw Error(errnoText(begin.error));
-      // 176 data bytes + offset and framing stay under the keyboard's 192-byte request payload
-      const chunk = Math.max(4, Math.min(info.chunk || 176, 176)) & ~3;
+      // what the keyboard takes per write: 176 bytes (192-byte request payload, firmware before
+      // 2026-12-04) or 496 (512-byte payload). Offset and framing stay under the payload limit.
+      const chunk = Math.max(4, Math.min(info.chunk || 176, 496)) & ~3;
+      const max = chunk > 176 ? 512 : 192;
       // writes in flight; the keyboard takes them in order. Over USB one at a time: a burst would
       // overflow its 256-byte receive buffer (seen 2026-12-04: "stopped answering" over USB).
       const WINDOW = linkOf(conn) === "bluetooth" ? 4 : 1;
@@ -98,7 +100,7 @@ export async function selfUpdater(conn: RpcConnection, io = { discover: discover
       while (sent < data.length) {
         while (next < data.length && inflight.length < WINDOW) {
           const offset = next, piece = data.subarray(offset, Math.min(offset + chunk, data.length));
-          inflight.push(call(S.Request.fromPartial({ write: { offset, data: piece } })));
+          inflight.push(call(S.Request.fromPartial({ write: { offset, data: piece } }), 15000, max));
           next += piece.length;
         }
         const r = await inflight.shift()!;

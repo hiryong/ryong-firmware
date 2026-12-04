@@ -514,7 +514,7 @@ class VirtualDevice {
   installed: { size: number; head: number[] } | null = null;
   private selfUpdate(q: SU.Request): SU.Response {
     const no = (error: number) => SU.Response.fromPartial({ ok: false, error, nextOffset: this.stage?.next ?? 0 });
-    if (q.info) return SU.Response.fromPartial({ ok: true, model: "geist-virtual", buildId: "virtual-preview", maxSize: 0x69000, chunk: 176 });
+    if (q.info) return SU.Response.fromPartial({ ok: true, model: "geist-virtual", buildId: "virtual-preview", maxSize: 0x69000, chunk: 496 });
     if (q.begin) {
       if (q.begin.model !== "geist-virtual") return no(18);
       if (q.begin.size <= 8 || q.begin.size > 0x69000 || q.begin.sha256.length !== 32) return no(22);
@@ -525,7 +525,7 @@ class VirtualDevice {
       const st = this.stage;
       if (!st) return no(1);
       if (q.write.offset !== st.next) return no(29);
-      if (!q.write.data.length || q.write.data.length > 176 || st.next + q.write.data.length > st.size) return no(22);
+      if (!q.write.data.length || q.write.data.length > 496 || st.next + q.write.data.length > st.size) return no(22);
       st.data.set(q.write.data, st.next); st.next += q.write.data.length;
       return SU.Response.fromPartial({ ok: true, nextOffset: st.next });
     }
