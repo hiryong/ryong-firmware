@@ -35,11 +35,12 @@ import { LockStateContext } from "../rpc/LockStateContext";
 import { LockState } from "@zmkfirmware/zmk-studio-ts-client/core";
 import { deserializeLayoutZoom, LayoutZoom } from "./PhysicalLayout";
 import { useLocalStorageState } from "../misc/useLocalStorageState";
+import { setKeycapLang, useKeycapLang } from "../ryong/keyLegend";
 import { t as tr } from "../ryong/i18n";
 
 type BehaviorMap = Record<number, GetBehaviorDetailsResponse>;
 
-function useBehaviors(): BehaviorMap {
+export function useBehaviors(): BehaviorMap {
   let connection = useContext(ConnectionContext);
   let lockState = useContext(LockStateContext);
 
@@ -98,7 +99,7 @@ function useBehaviors(): BehaviorMap {
   return behaviors;
 }
 
-function useLayouts(): [
+export function useLayouts(): [
   PhysicalLayout[] | undefined,
   React.Dispatch<SetStateAction<PhysicalLayout[] | undefined>>,
   number,
@@ -158,6 +159,7 @@ function useLayouts(): [
 }
 
 export default function Keyboard() {
+  const keycapLang = useKeycapLang();
   const [
     layouts,
     _setLayouts,
@@ -620,6 +622,10 @@ export default function Keyboard() {
                 <path d="M5.5 12.5 3.3 16.2M14.5 12.5l2.2 3.7" strokeLinecap="round" />
               </svg>
             </button>
+          </div>
+          <div className="ry-seg" role="group" aria-label={tr("Keycap letters", "키캡 글자")}>
+            <button aria-pressed={keycapLang === "en"} onClick={() => setKeycapLang("en")} aria-label={tr("English keycaps", "영문 키캡")} data-tip={tr("English", "영문")}>A</button>
+            <button aria-pressed={keycapLang === "ko"} onClick={() => setKeycapLang("ko")} aria-label={tr("Korean keycaps (English + Hangul)", "한글 키캡 (영문+한글)")} data-tip={tr("English + Hangul", "영문+한글")}>가</button>
           </div>
           <select
             className="h-8 rounded px-2"

@@ -32,7 +32,7 @@ type Macro = { slot: number; name: string; steps: M.MacroStep[] };
 type Dance = { index: number; name: string; config: T.Config };
 type Hold = { slot: number; behaviorId: number; tappingTermMs: number; quickTapMs: number; requirePriorIdleMs: number; flavor: number };
 type Saved = { layers: Layer[]; combos: C.Combo[]; comboTimeout: number; macros: Macro[]; tapMs: number; dances: Dance[]; interval: number; holds: Hold[] };
-type Device = { settings: S.Settings; blOn: boolean; ugOn: boolean; blWanted: boolean; ugWanted: boolean; name?: string };
+type Device = { settings: S.Settings; blOn: boolean; ugOn: boolean; blWanted: boolean; ugWanted: boolean; name?: string; ugStyle?: { effect: number; hue: number; saturation: number } };
 type State = Saved & { slots: Slot[]; active: number; usb: boolean; nextLayerId: number; nextDance: number; device?: Device };
 /* Mirrors modules/ryong-runtime-settings defaults (lights built in but not in use). */
 const deviceFactory = (): Device => ({
@@ -476,8 +476,15 @@ class VirtualDevice {
     const d = this.device, status = (error: number) => S.Response.fromPartial({ status: { ok: false, error } });
     const state = () => S.Response.fromPartial({ state: { settings: d.settings, caps: { backlight: true, underglow: true, sleepMaxMinutes: 1440, bleUpdate: true, btIndicator: true },
       backlightOn: d.blOn, underglowOn: d.ugOn, usbPowered: this.flash.usb, protocolVersion: 1,
-      keyboardName: d.name ?? "geist (virtual)", keyboardNameMaxBytes: 16 } });
+      keyboardName: d.name ?? "geist (virtual)", keyboardNameMaxBytes: 16,
+      hasBattery: true, batteryPercent: this.flash.usb ? 100 : 87,
+      underglowStyle: d.ugStyle ?? { effect: 0, hue: 200, saturation: 100 }, underglowEffects: 4 } });
     if (q.getState) return state();
+    if (q.setUnderglowStyle) {
+      const u = q.setUnderglowStyle;
+      if (u.effect > 3 || u.hue > 359 || u.saturation > 100) return status(22);
+      d.ugStyle = { effect: u.effect, hue: u.hue, saturation: u.saturation }; this.persist(); return state();
+    }
     if (q.bleUpdate) return state();
     if (q.setName) {
       const n = q.setName.name, bytes = new TextEncoder().encode(n).length;

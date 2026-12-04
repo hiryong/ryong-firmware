@@ -8,7 +8,7 @@ import {
   LayoutZoom,
   PhysicalLayout as PhysicalLayoutComp,
 } from "./PhysicalLayout";
-import { legendFor, legendFit, legendFit3d } from "../ryong/keyLegend";
+import { legendFor, legendFit, legendFit3d, useKeycapLang } from "../ryong/keyLegend";
 import { KeyIcon } from "../ryong/KeyIcon";
 import { useContext } from "react";
 import { RuntimeBindingsContext, namedRuntimeBindings } from "../ryong/runtime/bindings";
@@ -36,6 +36,7 @@ export const Keymap = ({
 }: KeymapProps) => {
   // Saved macros / tap dances show their own names, not "Runtime Macro".
   const named = namedRuntimeBindings(useContext(RuntimeBindingsContext));
+  useKeycapLang(); // re-render when the keycap language changes
   if (!keymap.layers[selectedLayerIndex]) {
     return <></>;
   }

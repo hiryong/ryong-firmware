@@ -75,6 +75,16 @@ export interface State {
   keyboardName: string;
   /** 0: this keyboard cannot be renamed */
   keyboardNameMaxBytes: number;
+  /** battery level known (ZMK battery reporting) */
+  hasBattery: boolean;
+  /** 0-100 */
+  batteryPercent: number;
+  /** absent: underglow not built in */
+  underglowStyle:
+    | UnderglowStyle
+    | undefined;
+  /** number of effects (0 solid, 1 breathe, 2 spectrum, 3 swirl) */
+  underglowEffects: number;
 }
 
 export interface LightPower {
@@ -91,6 +101,16 @@ export interface KeyboardName {
   name: string;
 }
 
+/** RGB underglow look; stored by ZMK itself (rgb/underglow/state), brightness stays with Light. */
+export interface UnderglowStyle {
+  /** 0 solid, 1 breathe, 2 spectrum, 3 swirl */
+  effect: number;
+  /** 0-359 */
+  hue: number;
+  /** 0-100 */
+  saturation: number;
+}
+
 export interface Status {
   ok: boolean;
   error: number;
@@ -105,6 +125,7 @@ export interface Request {
   /** restart into Bluetooth update mode (reply first, then restart) */
   bleUpdate?: Empty | undefined;
   setName?: KeyboardName | undefined;
+  setUnderglowStyle?: UnderglowStyle | undefined;
 }
 
 export interface Response {
@@ -654,6 +675,10 @@ function createBaseState(): State {
     protocolVersion: 0,
     keyboardName: "",
     keyboardNameMaxBytes: 0,
+    hasBattery: false,
+    batteryPercent: 0,
+    underglowStyle: undefined,
+    underglowEffects: 0,
   };
 }
 
@@ -682,6 +707,18 @@ export const State = {
     }
     if (message.keyboardNameMaxBytes !== 0) {
       writer.uint32(64).uint32(message.keyboardNameMaxBytes);
+    }
+    if (message.hasBattery !== false) {
+      writer.uint32(72).bool(message.hasBattery);
+    }
+    if (message.batteryPercent !== 0) {
+      writer.uint32(80).uint32(message.batteryPercent);
+    }
+    if (message.underglowStyle !== undefined) {
+      UnderglowStyle.encode(message.underglowStyle, writer.uint32(90).fork()).ldelim();
+    }
+    if (message.underglowEffects !== 0) {
+      writer.uint32(96).uint32(message.underglowEffects);
     }
     return writer;
   },
@@ -749,6 +786,34 @@ export const State = {
 
           message.keyboardNameMaxBytes = reader.uint32();
           continue;
+        case 9:
+          if (tag !== 72) {
+            break;
+          }
+
+          message.hasBattery = reader.bool();
+          continue;
+        case 10:
+          if (tag !== 80) {
+            break;
+          }
+
+          message.batteryPercent = reader.uint32();
+          continue;
+        case 11:
+          if (tag !== 90) {
+            break;
+          }
+
+          message.underglowStyle = UnderglowStyle.decode(reader, reader.uint32());
+          continue;
+        case 12:
+          if (tag !== 96) {
+            break;
+          }
+
+          message.underglowEffects = reader.uint32();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -768,6 +833,10 @@ export const State = {
       protocolVersion: isSet(object.protocolVersion) ? globalThis.Number(object.protocolVersion) : 0,
       keyboardName: isSet(object.keyboardName) ? globalThis.String(object.keyboardName) : "",
       keyboardNameMaxBytes: isSet(object.keyboardNameMaxBytes) ? globalThis.Number(object.keyboardNameMaxBytes) : 0,
+      hasBattery: isSet(object.hasBattery) ? globalThis.Boolean(object.hasBattery) : false,
+      batteryPercent: isSet(object.batteryPercent) ? globalThis.Number(object.batteryPercent) : 0,
+      underglowStyle: isSet(object.underglowStyle) ? UnderglowStyle.fromJSON(object.underglowStyle) : undefined,
+      underglowEffects: isSet(object.underglowEffects) ? globalThis.Number(object.underglowEffects) : 0,
     };
   },
 
@@ -797,6 +866,18 @@ export const State = {
     if (message.keyboardNameMaxBytes !== 0) {
       obj.keyboardNameMaxBytes = Math.round(message.keyboardNameMaxBytes);
     }
+    if (message.hasBattery !== false) {
+      obj.hasBattery = message.hasBattery;
+    }
+    if (message.batteryPercent !== 0) {
+      obj.batteryPercent = Math.round(message.batteryPercent);
+    }
+    if (message.underglowStyle !== undefined) {
+      obj.underglowStyle = UnderglowStyle.toJSON(message.underglowStyle);
+    }
+    if (message.underglowEffects !== 0) {
+      obj.underglowEffects = Math.round(message.underglowEffects);
+    }
     return obj;
   },
 
@@ -817,6 +898,12 @@ export const State = {
     message.protocolVersion = object.protocolVersion ?? 0;
     message.keyboardName = object.keyboardName ?? "";
     message.keyboardNameMaxBytes = object.keyboardNameMaxBytes ?? 0;
+    message.hasBattery = object.hasBattery ?? false;
+    message.batteryPercent = object.batteryPercent ?? 0;
+    message.underglowStyle = (object.underglowStyle !== undefined && object.underglowStyle !== null)
+      ? UnderglowStyle.fromPartial(object.underglowStyle)
+      : undefined;
+    message.underglowEffects = object.underglowEffects ?? 0;
     return message;
   },
 };
@@ -952,6 +1039,95 @@ export const KeyboardName = {
   },
 };
 
+function createBaseUnderglowStyle(): UnderglowStyle {
+  return { effect: 0, hue: 0, saturation: 0 };
+}
+
+export const UnderglowStyle = {
+  encode(message: UnderglowStyle, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.effect !== 0) {
+      writer.uint32(8).uint32(message.effect);
+    }
+    if (message.hue !== 0) {
+      writer.uint32(16).uint32(message.hue);
+    }
+    if (message.saturation !== 0) {
+      writer.uint32(24).uint32(message.saturation);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): UnderglowStyle {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseUnderglowStyle();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.effect = reader.uint32();
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.hue = reader.uint32();
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.saturation = reader.uint32();
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): UnderglowStyle {
+    return {
+      effect: isSet(object.effect) ? globalThis.Number(object.effect) : 0,
+      hue: isSet(object.hue) ? globalThis.Number(object.hue) : 0,
+      saturation: isSet(object.saturation) ? globalThis.Number(object.saturation) : 0,
+    };
+  },
+
+  toJSON(message: UnderglowStyle): unknown {
+    const obj: any = {};
+    if (message.effect !== 0) {
+      obj.effect = Math.round(message.effect);
+    }
+    if (message.hue !== 0) {
+      obj.hue = Math.round(message.hue);
+    }
+    if (message.saturation !== 0) {
+      obj.saturation = Math.round(message.saturation);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UnderglowStyle>, I>>(base?: I): UnderglowStyle {
+    return UnderglowStyle.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UnderglowStyle>, I>>(object: I): UnderglowStyle {
+    const message = createBaseUnderglowStyle();
+    message.effect = object.effect ?? 0;
+    message.hue = object.hue ?? 0;
+    message.saturation = object.saturation ?? 0;
+    return message;
+  },
+};
+
 function createBaseStatus(): Status {
   return { ok: false, error: 0 };
 }
@@ -1027,7 +1203,14 @@ export const Status = {
 };
 
 function createBaseRequest(): Request {
-  return { getState: undefined, set: undefined, power: undefined, bleUpdate: undefined, setName: undefined };
+  return {
+    getState: undefined,
+    set: undefined,
+    power: undefined,
+    bleUpdate: undefined,
+    setName: undefined,
+    setUnderglowStyle: undefined,
+  };
 }
 
 export const Request = {
@@ -1046,6 +1229,9 @@ export const Request = {
     }
     if (message.setName !== undefined) {
       KeyboardName.encode(message.setName, writer.uint32(42).fork()).ldelim();
+    }
+    if (message.setUnderglowStyle !== undefined) {
+      UnderglowStyle.encode(message.setUnderglowStyle, writer.uint32(50).fork()).ldelim();
     }
     return writer;
   },
@@ -1092,6 +1278,13 @@ export const Request = {
 
           message.setName = KeyboardName.decode(reader, reader.uint32());
           continue;
+        case 6:
+          if (tag !== 50) {
+            break;
+          }
+
+          message.setUnderglowStyle = UnderglowStyle.decode(reader, reader.uint32());
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -1108,6 +1301,9 @@ export const Request = {
       power: isSet(object.power) ? LightPower.fromJSON(object.power) : undefined,
       bleUpdate: isSet(object.bleUpdate) ? Empty.fromJSON(object.bleUpdate) : undefined,
       setName: isSet(object.setName) ? KeyboardName.fromJSON(object.setName) : undefined,
+      setUnderglowStyle: isSet(object.setUnderglowStyle)
+        ? UnderglowStyle.fromJSON(object.setUnderglowStyle)
+        : undefined,
     };
   },
 
@@ -1127,6 +1323,9 @@ export const Request = {
     }
     if (message.setName !== undefined) {
       obj.setName = KeyboardName.toJSON(message.setName);
+    }
+    if (message.setUnderglowStyle !== undefined) {
+      obj.setUnderglowStyle = UnderglowStyle.toJSON(message.setUnderglowStyle);
     }
     return obj;
   },
@@ -1148,6 +1347,9 @@ export const Request = {
       : undefined;
     message.setName = (object.setName !== undefined && object.setName !== null)
       ? KeyboardName.fromPartial(object.setName)
+      : undefined;
+    message.setUnderglowStyle = (object.setUnderglowStyle !== undefined && object.setUnderglowStyle !== null)
+      ? UnderglowStyle.fromPartial(object.setUnderglowStyle)
       : undefined;
     return message;
   },

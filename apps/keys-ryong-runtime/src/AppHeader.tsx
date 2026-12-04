@@ -1,3 +1,4 @@
+import { t } from "./ryong/i18n";
 import { RyongMark } from "./ryong/RyongMark";
 import {
   Button,
@@ -80,19 +81,18 @@ export const AppHeader = ({
         </a>
       </div>
       <GenericModal ref={showSettingsRef} className="max-w-[50vw]">
-        <h2 className="my-2 text-lg">Restore Stock Settings</h2>
-        <div>
-          <p>
-            Settings reset will remove any customizations previously made in ZMK
-            Studio and restore the stock keymap
-          </p>
-          <p>Continue?</p>
+        <h2 className="my-2 text-lg">{t("Restore factory settings", "공장 설정으로 되돌리기")}</h2>
+        <div className="ry-reset-info">
+          <p>{t("Puts what you changed on this keyboard back to how its firmware starts.", "이 키보드에서 바꾼 설정을 펌웨어에 처음 들어 있던 상태로 되돌려요.")}</p>
+          <p><b>{t("Goes back:", "되돌아가는 것:")}</b> {t("the keymap (to the firmware's own), combos, macros, tap dances, tap · hold timing.", "키맵(펌웨어 기본 키맵으로), 콤보, 매크로, 탭댄스, 탭·홀드 시간.")}</p>
+          <p><b>{t("Stays:", "그대로 남는 것:")}</b> {t("Bluetooth pairings, the keyboard's name, sleep and light settings, each computer's OS.", "블루투스 연결(슬롯), 키보드 이름, 절전·조명 설정, 기기별 OS.")}</p>
+          <p className="ry-faint">{t("Back up the keymap first if you may want it again.", "다시 쓰고 싶을 수 있다면 먼저 키맵을 백업해 두세요.")}</p>
           <div className="flex justify-end my-2 gap-3">
             <Button
               className="rounded bg-base-200 hover:bg-base-300 px-3 py-2"
               onPress={() => setShowSettingsReset(false)}
             >
-              Cancel
+              {t("Cancel", "취소")}
             </Button>
             <Button
               className="rounded bg-base-200 hover:bg-base-300 px-3 py-2"
@@ -101,7 +101,7 @@ export const AppHeader = ({
                 onResetSettings?.();
               }}
             >
-              Restore Stock Settings
+              {t("Restore", "되돌리기")}
             </Button>
           </div>
         </div>
@@ -120,13 +120,13 @@ export const AppHeader = ({
               className="px-2 py-1 hover:bg-base-200"
               onAction={onDisconnect}
             >
-              Disconnect
+              {t("Disconnect", "연결 끊기")}
             </MenuItem>
             <MenuItem
               className="px-2 py-1 hover:bg-base-200"
               onAction={() => setShowSettingsReset(true)}
             >
-              Restore Stock Settings
+              {t("Restore factory settings", "공장 설정으로 되돌리기")}
             </MenuItem>
           </Menu>
         </Popover>

@@ -96,6 +96,12 @@ export class DeviceSettingsClient {
     return this.once(S.Request.fromPartial({ setName: { name: n } }), (s) => s.keyboardName === n);
   }
 
+  /** Underglow effect and colour; ZMK stores them itself. */
+  underglowStyle(style: S.UnderglowStyle) {
+    return this.once(S.Request.fromPartial({ setUnderglowStyle: style }),
+      (s) => !!s.underglowStyle && s.underglowStyle.effect === style.effect && s.underglowStyle.hue === style.hue && s.underglowStyle.saturation === style.saturation);
+  }
+
   power(which: number, on: boolean) {
     return this.once(S.Request.fromPartial({ power: { which, on } }), (s) => (which === BACKLIGHT ? s.backlightOn : s.underglowOn) === on);
   }

@@ -589,6 +589,63 @@ await step("keyboard settings: firmware update — pick the released version and
   await page.screenshot({ path: `${output}/10-firmware-update.png`, fullPage: true });
 });
 
+await step("keyboard settings: battery level, underglow effect and colour", async () => {
+  await tab("키보드 설정");
+  const pane = page.locator("#ry-device-pane");
+  await pane.getByText(/배터리 \d+%/).waitFor({ timeout: 8000 });
+  const ug = pane.getByLabel("RGB 언더글로우", { exact: true });
+  if (await pane.getByRole("switch", { name: "RGB 언더글로우 사용" }).getAttribute("aria-checked") !== "true") {
+    await pane.getByRole("switch", { name: "RGB 언더글로우 사용" }).click();
+    await pane.getByRole("button", { name: "키보드에 저장" }).click();
+    await page.waitForFunction(() => window.__ryongVirtual.flash.device?.settings.underglow.use === true, null, { timeout: 5000 });
+  }
+  await ug.getByRole("button", { name: "숨쉬기" }).click();
+  await page.waitForFunction(() => window.__ryongVirtual.flash.device?.ugStyle?.effect === 1, null, { timeout: 5000 });
+  const hue = ug.getByRole("slider", { name: "색", exact: true });
+  await hue.focus();
+  for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
+  await page.waitForFunction(() => window.__ryongVirtual.flash.device?.ugStyle?.hue === 210, null, { timeout: 5000 });
+  await ug.getByRole("button", { name: "무지개" }).click();
+  await page.waitForFunction(() => window.__ryongVirtual.flash.device?.ugStyle?.effect === 2, null, { timeout: 5000 });
+  assert.equal(await ug.getByRole("slider", { name: "색", exact: true }).count(), 0, "spectrum runs through every colour: no colour slider");
+  await page.screenshot({ path: `${output}/13-underglow.png`, fullPage: true });
+});
+
+await step("key test: pressed keys turn green, a press right after letting go is flagged", async () => {
+  await page.locator(".ry-workspace-tabs .ry-tab", { hasText: "키 테스트" }).click();
+  const board = page.locator("#ry-keytest-pane .ry-keytest-board");
+  await board.locator("g[data-state]").first().waitFor({ timeout: 8000 });
+  const q = board.locator('g[data-label="E"]').first();
+  assert.equal(await q.getAttribute("data-state"), "todo");
+  await page.keyboard.down("KeyE");
+  await page.waitForFunction(() => document.querySelector('#ry-keytest-pane g[data-state="down"]'), null, { timeout: 2000 });
+  await page.keyboard.up("KeyE");
+  assert.equal(await q.getAttribute("data-state"), "ok");
+  await page.locator("#ry-keytest-pane").getByText(/E · \d+ms 눌림/).waitFor();
+  // a bounce: pressed again a few milliseconds after letting go
+  await page.keyboard.down("KeyR"); await page.keyboard.up("KeyR"); await page.keyboard.down("KeyR"); await page.keyboard.up("KeyR");
+  await page.locator("#ry-keytest-pane").getByText("떼자마자 다시 눌린 키").waitFor({ timeout: 2000 });
+  assert.equal(await board.locator('g[data-label="R"]').first().getAttribute("data-state"), "warn");
+  await page.screenshot({ path: `${output}/11-key-test.png`, fullPage: true });
+});
+
+await step("keymap: Korean keycap letters show the Hangul under each letter", async () => {
+  await page.locator(".ry-workspace-tabs .ry-tab", { hasText: "키맵" }).click();
+  await page.getByRole("button", { name: "한글 키캡 (영문+한글)" }).click();
+  await page.waitForFunction(() => [...document.querySelectorAll("button.ry-key")].some((b) => /^(ㅈ\s*W|W\s*ㅈ)$/.test(b.innerText.trim())), null, { timeout: 3000 });
+  await page.getByRole("button", { name: "영문 키캡" }).click();
+  await page.waitForFunction(() => ![...document.querySelectorAll("button.ry-key")].some((b) => b.innerText.includes("ㅈ")), null, { timeout: 3000 });
+});
+
+await step("factory reset dialog says, in Korean, what goes back and what stays", async () => {
+  await page.locator("header button", { has: page.locator("svg.lucide-chevron-down") }).first().click();
+  await page.getByRole("menuitem", { name: "공장 설정으로 되돌리기" }).click();
+  await page.getByText("그대로 남는 것:").waitFor();
+  await page.getByText("블루투스 연결(슬롯), 키보드 이름").waitFor();
+  await page.screenshot({ path: `${output}/12-factory-reset.png` });
+  await page.getByRole("button", { name: "취소" }).click();
+});
+
 await step("no page errors (desktop)", async () => assert.deepEqual(errors, []));
 await ctx.close();
 

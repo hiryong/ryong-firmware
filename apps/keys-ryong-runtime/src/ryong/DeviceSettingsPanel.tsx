@@ -42,6 +42,9 @@ export function DeviceSettingsPanel() {
   const at = useRef(conn); at.current = conn;
   const brtTimer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(brtTimer.current), [conn]);
+  const [styleDraft, setStyleDraft] = useState<{ effect: number; hue: number; saturation: number } | null>(null);
+  const styleTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => { clearTimeout(styleTimer.current); setStyleDraft(null); }, [conn]);
 
   useEffect(() => {
     let cancelled = false;
@@ -134,6 +137,39 @@ export function DeviceSettingsPanel() {
     </section>;
   };
 
+  // Effect and colour go to the keyboard at once (ZMK stores them itself), like the brightness.
+  const underglowStyle = () => {
+    const cur = styleDraft ?? state!.underglowStyle!;
+    const send = (next: typeof cur) => {
+      setStyleDraft(next);
+      clearTimeout(styleTimer.current);
+      styleTimer.current = setTimeout(async () => {
+        const s = await act(() => dev!.underglowStyle(next));
+        if (s) setStyleDraft(null);
+      }, 300);
+    };
+    const effects = [t("Solid", "단색"), t("Breathe", "숨쉬기"), t("Spectrum", "무지개"), t("Swirl", "소용돌이")].slice(0, state!.underglowEffects || 4);
+    const colorless = cur.effect >= 2; // spectrum and swirl run through every colour
+    return <>
+      <Row title={t("Underglow effect", "언더글로우 효과")}>
+        <span className="ry-chips">{effects.map((n, i) => <button key={i} className="ry-chip" aria-pressed={cur.effect === i} disabled={busy}
+          onClick={() => send({ ...cur, effect: i })}>{n}</button>)}</span>
+      </Row>
+      {!colorless && <Row title={t("Underglow colour", "언더글로우 색")} hint={t("Applied as you let go.", "놓으면 바로 바뀌어요.")}>
+        <span className="ry-range ry-hue">
+          <span className="ry-swatch" aria-hidden="true" style={{ background: `hsl(${cur.hue} ${cur.saturation}% ${100 - cur.saturation / 2}%)` }} />
+          <input type="range" min={0} max={359} step={1} value={cur.hue} aria-label={t("Colour", "색")}
+            style={{ background: "linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red)" }}
+            onChange={(e) => send({ ...cur, hue: Number(e.target.value) })} />
+        </span>
+      </Row>}
+      {!colorless && <Row title={t("Colour strength", "색 진하기")} hint={t("0% is white.", "0%는 흰색이에요.")}>
+        <span className="ry-range"><input type="range" min={0} max={100} step={5} value={cur.saturation} aria-label={t("Colour strength", "색 진하기")}
+          onChange={(e) => send({ ...cur, saturation: Number(e.target.value) })} /><output>{cur.saturation}%</output></span>
+      </Row>}
+    </>;
+  };
+
   const light = (k: "backlight" | "underglow") => {
     const l = draft![k]!, live = state!;
     const isOn = k === "backlight" ? live.backlightOn : live.underglowOn;
@@ -168,6 +204,7 @@ export function DeviceSettingsPanel() {
         <Row title={usbTitle} hint={usbHint}>
           <Switch on={l.usbOnly} label={usbTitle} onChange={(usbOnly) => setLight(k, { usbOnly })} />
         </Row>
+        {k === "underglow" && live.underglowStyle && live.settings!.underglow!.use && underglowStyle()}
       </>}
     </section>;
   };
@@ -175,6 +212,8 @@ export function DeviceSettingsPanel() {
   return <div className="ry-beh">
     <div><h1 className="ry-h1">{t("Keyboard settings", "키보드 설정")}</h1>
       <p className="ry-lead">{t("Saved on the keyboard itself and applied right away — no firmware update.", "키보드에 바로 저장되고 곧바로 적용돼요. 펌웨어를 다시 올릴 필요가 없어요.")}</p>
+      {state?.hasBattery && <p className="ry-battery" role="status">{t("Battery {p}%", "배터리 {p}%", { p: state.batteryPercent })}
+        {state.usbPowered ? t(" · on USB power", " · USB 전원 연결됨") : ""}</p>}
       {build && <p className="ry-faint">{t("Firmware version {b} (mention it when asking for help)", "펌웨어 버전 {b} (문의할 때 알려 주세요)", { b: build.slice(0, 7) })}</p>}
       {loaded && dev && <button className="ry-text" disabled={busy} onClick={() => setReload((x) => x + 1)} title={t("Shows the settings now saved on the keyboard again; changes not saved yet are dropped.", "키보드에 지금 저장된 설정을 다시 보여 줘요. 아직 저장하지 않은 변경은 사라져요.")}>{t("Load the keyboard's settings again", "키보드 설정 다시 불러오기")}</button>}</div>
     {!ready && <p>{t("Connect and unlock the keyboard to change its settings.", "키보드를 연결하고 잠금을 풀면 설정을 바꿀 수 있어요.")}</p>}

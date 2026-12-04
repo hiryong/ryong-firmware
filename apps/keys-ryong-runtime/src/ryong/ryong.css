@@ -119,6 +119,18 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--i
 .ry-tab { min-height: 36px; padding: 0 14px; border-radius: 9999px; border: 0; background: transparent; color: var(--mute); font-size: 13px; cursor: pointer; white-space: nowrap; }
 .ry-tab[aria-pressed="true"] { background: rgba(255, 255, 255, 0.12); color: var(--ink); }
 .ry-tab:hover { color: var(--ink); }
+.ry-swatch { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line, #444); flex: none; }
+.ry-hue input[type=range] { height: 8px; border-radius: 4px; appearance: none; -webkit-appearance: none; }
+.ry-battery { margin: 4px 0 0; font-weight: 600; }
+.ry-keytest-board svg { width: 100%; height: auto; max-height: 46vh; display: block; }
+.ry-keytest-board rect { fill: var(--panel, #1c1c1e); stroke: var(--line, #3a3a3c); stroke-width: 1.5; }
+.ry-keytest-board text { font-size: 12px; fill: var(--ink, #f5f5f7); pointer-events: none; }
+.ry-keytest-board .ry-keytest-n { font-size: 9px; opacity: .7; }
+.ry-keytest-board g[data-state="ok"] rect { fill: #1f6f3a; stroke: #34c759; }
+.ry-keytest-board g[data-state="down"] rect { fill: #1d4ed8; stroke: #60a5fa; }
+.ry-keytest-board g[data-state="warn"] rect { fill: #7c2d12; stroke: #f97316; }
+.ry-keytest-board g[data-state="na"] rect { opacity: .35; stroke-dasharray: 4 3; }
+.ry-keytest-log { margin: 0; padding-left: 1.1em; font-variant-numeric: tabular-nums; }
 .ry-new { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 9999px; background: #3b82f6; color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; vertical-align: 1px; }
 
 .ry-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 9999px; border: 0; background: var(--ink); color: #000; font-size: 14px; font-weight: 500; cursor: pointer; }

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 // What a key in the editor shows: the main legend (what it types or does) and a small line for how
 // (a layer key's "MO", a Mod-Tap's hold modifier). Studio's own keys only show the key code, so a
 // Momentary Layer key came out as an empty cap with "MLayr" on it.
@@ -74,6 +75,29 @@ const BT = ["BT Clr", "BT Next", "BT Prev", "BT", "BT Clr All", "BT Disc"];
 const OUT = ["Out Tog", "USB", "BLE"];
 const MOUSE: Record<number, string> = { 1: "L Click", 2: "R Click", 4: "M Click", 8: "Back", 16: "Fwd" };
 
+/* Keycap language: Korean keycaps carry the 2-set Hangul jamo under the letter. A per-browser
+ * choice (the keyboard isn't involved); pages re-render through useKeycapLang(). */
+export type KeycapLang = "en" | "ko";
+const LANG_KEY = "ry-keycap-lang";
+let keycapLang: KeycapLang = (() => { try { return localStorage.getItem(LANG_KEY) === "ko" ? "ko" : "en"; } catch { return "en"; } })();
+const langListeners = new Set<() => void>();
+export function setKeycapLang(l: KeycapLang) {
+  keycapLang = l;
+  try { localStorage.setItem(LANG_KEY, l); } catch { /* private window: this visit only */ }
+  langListeners.forEach((f) => f());
+}
+export function useKeycapLang() {
+  return useSyncExternalStore((f) => { langListeners.add(f); return () => langListeners.delete(f); }, () => keycapLang);
+}
+// HID keyboard usages 0x04 (A) - 0x1D (Z) → dubeolsik jamo
+const JAMO = "ㅁㅠㅊㅇㄷㄹㅎㅗㅑㅓㅏㅣㅡㅜㅐㅔㅂㄱㄴㅅㅕㅍㅈㅌㅛㅋ";
+export function hangulOf(usage: number): string | undefined {
+  if ((usage >>> 24) & 0xff) return undefined; // with modifiers: a shortcut, not a letter
+  let [page, id] = hid_usage_page_and_id_from_usage(usage);
+  page &= 0xff;
+  return page === 7 && id >= 0x04 && id <= 0x1d ? JAMO[id - 4] : undefined;
+}
+
 export function legendFor(
   binding: { behaviorId: number; param1: number; param2: number } | undefined,
   behaviors: Record<number, GetBehaviorDetailsResponse>,
@@ -86,7 +110,7 @@ export function legendFor(
   const { param1: p1, param2: p2 } = binding;
   switch (name) {
     case "Key Press":
-      return { main: keyName(p1, wide), icon: keyIcon(p1) };
+      return { main: keyName(p1, wide), icon: keyIcon(p1), sub: keycapLang === "ko" ? hangulOf(p1) : undefined };
     case "Momentary Layer":
       return { main: layerName(keymap, p1), sub: "MO" };
     case "Toggle Layer":

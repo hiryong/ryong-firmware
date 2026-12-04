@@ -9,10 +9,11 @@ import { RuntimeBindingsContext } from "./runtime/bindings";
 import type { RuntimeView } from "./runtime/modelBridge";
 import { HostPanel } from "./HostPanel";
 import { DeviceSettingsPanel } from "./DeviceSettingsPanel";
+import { KeyTestPane } from "./KeyTest";
 import { t } from "./i18n";
 import { useNewFirmware } from "./runtime/firmwareNotice";
 
-type Section = "keymap" | "host" | "device" | RuntimeSection;
+type Section = "keymap" | "host" | "device" | "keyTest" | RuntimeSection;
 
 /** Bluetooth (WebHID) speed while connected: how long each request waited for the keyboard. */
 function HidSpeed() {
@@ -50,6 +51,7 @@ export function RuntimePanel({ open, onClose, deviceName, onSaved, keymap, onSec
     { id: "settings", label: t("Tap · Hold", "탭·홀드") },
     { id: "host", label: t("Bluetooth", "Bluetooth 기기") },
     { id: "device", label: t("Keyboard settings", "키보드 설정") },
+    { id: "keyTest", label: t("Key test", "키 테스트") },
   ];
   return <main className="ry-workspace" aria-label={t("Keyboard settings", "키보드 설정")}>
     <div className="ry-workspace-top">
@@ -66,9 +68,9 @@ export function RuntimePanel({ open, onClose, deviceName, onSaved, keymap, onSec
     </div>
     <nav className="ry-tabs ry-workspace-tabs" aria-label={t("Keyboard settings sections", "키보드 설정 메뉴")}>
       {tabs.map(tab => <button key={tab.id} className="ry-tab" aria-pressed={section === tab.id}
-        aria-controls={tab.id === "keymap" ? "ry-keymap-pane" : tab.id === "host" ? "ry-host-pane" : tab.id === "device" ? "ry-device-pane" : "ry-dynamic-pane"}
+        aria-controls={tab.id === "keymap" ? "ry-keymap-pane" : tab.id === "host" ? "ry-host-pane" : tab.id === "device" ? "ry-device-pane" : tab.id === "keyTest" ? "ry-keytest-pane" : "ry-dynamic-pane"}
         aria-description={tab.id === "device" && newFirmware ? t("New firmware available", "새 펌웨어가 있어요") : undefined}
-        onClick={() => setSection(tab.id)}>{tab.label}{tab.id === "device" && newFirmware && <span className="ry-new" aria-hidden="true" title={t("New firmware available", "새 펌웨어가 있어요")}>{t("New", "새 펌웨어")}</span>}{dirty && tab.id !== "keymap" && tab.id !== "host" && tab.id !== "device" && <span aria-label={t("Unsaved changes", "저장 안 된 변경")}> ·</span>}</button>)}
+        onClick={() => setSection(tab.id)}>{tab.label}{tab.id === "device" && newFirmware && <span className="ry-new" aria-hidden="true" title={t("New firmware available", "새 펌웨어가 있어요")}>{t("New", "새 펌웨어")}</span>}{dirty && tab.id !== "keymap" && tab.id !== "host" && tab.id !== "device" && tab.id !== "keyTest" && <span aria-label={t("Unsaved changes", "저장 안 된 변경")}> ·</span>}</button>)}
     </nav>
     <RuntimeBindingsContext.Provider value={view}>
     <section id="ry-keymap-pane" className="ry-workspace-keymap" hidden={section !== "keymap"}>
@@ -82,12 +84,13 @@ export function RuntimePanel({ open, onClose, deviceName, onSaved, keymap, onSec
         <p className="ry-note">{t("Connect and unlock your keyboard to edit its real keymap. Explore dynamic settings in the same menu.", "연결하고 잠금을 풀면 실제 키맵을 편집할 수 있습니다. 같은 메뉴에서 동적 설정을 미리 볼 수 있습니다.")}</p>
       </div>}
     </section>
-    <section id="ry-dynamic-pane" className="ry-workspace-dynamic" hidden={section === "keymap" || section === "host" || section === "device"}>
+    <section id="ry-dynamic-pane" className="ry-workspace-dynamic" hidden={section === "keymap" || section === "host" || section === "device" || section === "keyTest"}>
       <BehaviorsEditor connectedName={deviceName} onRuntimeSaved={onSaved} embedded
-        activeSection={section === "keymap" || section === "host" || section === "device" ? "combos" : section} onDirty={setDirty} onView={setView} />
+        activeSection={section === "keymap" || section === "host" || section === "device" || section === "keyTest" ? "combos" : section} onDirty={setDirty} onView={setView} />
     </section>
     <section id="ry-host-pane" className="ry-workspace-dynamic" hidden={section !== "host"}><HostPanel /></section>
     <section id="ry-device-pane" className="ry-workspace-dynamic" hidden={section !== "device"}><DeviceSettingsPanel /></section>
+    {conn && <section id="ry-keytest-pane" className="ry-workspace-dynamic" hidden={section !== "keyTest"}><KeyTestPane active={section === "keyTest"} /></section>}
     </RuntimeBindingsContext.Provider>
   </main>;
 }
