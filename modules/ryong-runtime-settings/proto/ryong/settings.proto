@@ -48,6 +48,10 @@ message State {
     uint32 protocol_version = 6;
     string keyboard_name = 7;
     uint32 keyboard_name_max_bytes = 8;  // 0: this keyboard cannot be renamed
+    bool has_battery = 9;                // battery level known (ZMK battery reporting)
+    uint32 battery_percent = 10;         // 0-100
+    UnderglowStyle underglow_style = 11; // absent: underglow not built in
+    uint32 underglow_effects = 12;       // number of effects (0 solid, 1 breathe, 2 spectrum, 3 swirl)
 }
 
 message LightPower {
@@ -59,6 +63,13 @@ message LightPower {
 // keyboard, so every computer sees it; firmware updates keep it.
 message KeyboardName { string name = 1; }
 
+// RGB underglow look; stored by ZMK itself (rgb/underglow/state), brightness stays with Light.
+message UnderglowStyle {
+    uint32 effect = 1;      // 0 solid, 1 breathe, 2 spectrum, 3 swirl
+    uint32 hue = 2;         // 0-359
+    uint32 saturation = 3;  // 0-100
+}
+
 message Status { bool ok = 1; uint32 error = 2; }
 
 message Request {
@@ -68,6 +79,7 @@ message Request {
         LightPower power = 3;
         Empty ble_update = 4;   // restart into Bluetooth update mode (reply first, then restart)
         KeyboardName set_name = 5;
+        UnderglowStyle set_underglow_style = 6;
     }
 }
 

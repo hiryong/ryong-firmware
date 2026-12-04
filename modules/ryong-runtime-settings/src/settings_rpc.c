@@ -9,6 +9,12 @@
 #include <ryong/settings_runtime.h>
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zmk/ble.h>
+#if IS_ENABLED(CONFIG_ZMK_BATTERY_REPORTING)
+#include <zmk/battery.h>
+#endif
+#if IS_ENABLED(CONFIG_ZMK_RGB_UNDERGLOW)
+#include <zmk/rgb_underglow.h>
+#endif
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
@@ -67,6 +73,20 @@ static void fill_state(ryong_settings_Response *response) {
     st->underglow_on = live.underglow_on;
     st->usb_powered = live.usb_powered;
     st->protocol_version = RYONG_SETTINGS_PROTOCOL;
+#if IS_ENABLED(CONFIG_ZMK_BATTERY_REPORTING)
+    st->has_battery = true;
+    st->battery_percent = MIN(zmk_battery_state_of_charge(), 100);
+#endif
+#if IS_ENABLED(CONFIG_ZMK_RGB_UNDERGLOW)
+    {
+        struct zmk_led_hsb c = zmk_rgb_underglow_calc_hue(0);
+        st->has_underglow_style = true;
+        st->underglow_style.effect = (uint32_t)zmk_rgb_underglow_calc_effect(0);
+        st->underglow_style.hue = c.h;
+        st->underglow_style.saturation = c.s;
+        st->underglow_effects = 4;
+    }
+#endif
 #if IS_ENABLED(CONFIG_BT_DEVICE_NAME_DYNAMIC)
     strncpy(st->keyboard_name, bt_get_name(), sizeof(st->keyboard_name) - 1);
     st->keyboard_name_max_bytes = MIN(CONFIG_BT_DEVICE_NAME_MAX, sizeof(st->keyboard_name) - 1);
@@ -147,6 +167,24 @@ static bool handle(const zmk_custom_CallRequest *raw, pb_callback_t *encoded) {
         rc = -ENOTSUP;
 #endif
         break;
+    case ryong_settings_Request_set_underglow_style_tag: {
+#if IS_ENABLED(CONFIG_ZMK_RGB_UNDERGLOW)
+        const ryong_settings_UnderglowStyle *u = &request.request_type.set_underglow_style;
+        if (u->effect > 3 || u->hue > 359 || u->saturation > 100) {
+            rc = -EINVAL;
+            break;
+        }
+        struct zmk_led_hsb c = zmk_rgb_underglow_calc_hue(0); /* keeps the brightness */
+        c.h = (uint16_t)u->hue;
+        c.s = (uint8_t)u->saturation;
+        rc = zmk_rgb_underglow_set_hsb(c);
+        /* select_effect also stores the whole underglow state, the colour included */
+        if (!rc) rc = zmk_rgb_underglow_select_effect((int)u->effect);
+#else
+        rc = -ENOTSUP;
+#endif
+        break;
+    }
     case ryong_settings_Request_power_tag:
         rc = ry_rs_power(request.request_type.power.which, request.request_type.power.on);
         break;
